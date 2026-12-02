@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="32" height="32" fill="none" role="img" aria-label="morpheus">
+  <rect width="120" height="120" rx="26" fill="#0C100D"/>
+  <circle cx="60" cy="60" r="36" stroke="#F1F5EE" stroke-width="12" stroke-dasharray="160 66" transform="rotate(-70 60 60)"/>
+  <circle cx="60" cy="60" r="13" fill="#B8FF3C"/>
+</svg>

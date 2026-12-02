@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/mark-dark.svg">
+    <img src="assets/logo/mark-light.svg" width="96" height="96" alt="morpheus logo">
+  </picture>
+</p>
+
 # morpheus
 
 A contract-bound software factory for Claude Code. The agent proposes what it will build and how each part is proven. You approve it. Hooks then hold the agent to that contract until every item has recorded proof.
