@@ -1,6 +1,6 @@
 ---
 name: arena
-description: "Use for /arena, \"arena this\", \"swarm this\", parallel candidates, races, or coverage fan-out. Spawns N agents at one task, then either synthesizes the best candidate or aggregates coverage into one report. Owns panel mechanics for other skills."
+description: "Use for /arena, \"arena this\", or \"run N agents on this in parallel\". Fans out N agents on one task and returns one synthesized candidate or one merged coverage report."
 ---
 
 # Arena

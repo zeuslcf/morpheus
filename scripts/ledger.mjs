@@ -20,7 +20,12 @@ const LANES = {
 };
 const DELIVERIES = ["commit", "pr", "stack"];
 const GRANTS = ["git", "data", "outbound", "secrets"];
-const REVIEW_ITEM = { id: "review", what: "A review of the final diff reports no gaps", check: "manual", expect: "green" };
+const DAY = 86400000;
+const KEEP_DAYS = 30;
+const RULE_TTL_DAYS = 90;
+const FACTS_CAP = 30;
+const BENIGN = ["ls", "git status", "git diff", "npm test", "cat README.md"];
+const REVIEW_ITEM ={ id: "review", what: "A review of the final diff reports no gaps", check: "manual", expect: "green" };
 
 class LedgerError extends Error {}
 
@@ -443,8 +448,9 @@ function cmdPropose(root, { flags, positional }) {
     base,
     dirty: dirtyFiles(root),
   });
-  const id = `${now().slice(0, 10)}-${slug(title)}`;
-  if (existsSync(taskPath(root, id)) && loadTask(root, id).status !== "proposed") throw new LedgerError(`task ${id} exists`);
+  const stem = `${now().slice(0, 10)}-${slug(title)}`;
+  let id = stem;
+  for (let n = 2; existsSync(taskPath(root, id)) && loadTask(root, id).status !== "proposed"; n++) id = `${stem}-${n}`;
   const task = { id, title, status: "proposed", created: now(), updated: now(), branch: currentBranch(root), amendments: 0, spec, code: hashSpec(spec).slice(0, 4), pending: null, evidence: {}, log: [], gate: { blocks: 0, sig: "", stalled: false } };
   for (const item of spec.items.filter((i) => i.expect === "red")) {
     if (runCheck(root, task, item, null) === 0) throw new LedgerError(`item ${item.id} is marked red but already passes. It would not fail if the change were reverted.`);
@@ -611,14 +617,149 @@ function cmdReceipt(root, { positional }) {
   return receipt(root, loadTask(root, positional[0]));
 }
 
+function rulesPath(root) {
+  return join(root, ".morpheus", "guards.json");
+}
+
+function factsPath(root) {
+  return join(root, ".morpheus", "facts.md");
+}
+
+function readJson(path, fallback) {
+  try {
+    return JSON.parse(readFileSync(path, "utf8"));
+  } catch {
+    return fallback;
+  }
+}
+
+function loadRules(root) {
+  const rules = readJson(rulesPath(root), []);
+  return Array.isArray(rules) ? rules : [];
+}
+
+function loadFacts(root) {
+  return existsSync(factsPath(root)) ? readFileSync(factsPath(root), "utf8").split("\n").filter(Boolean) : [];
+}
+
+function staleRule(root, rule) {
+  const last = readJson(join(stateDir(root), "rule-hits.json"), {})[rule.pattern] ?? rule.added;
+  return Date.now() - Date.parse(last) > RULE_TTL_DAYS * DAY;
+}
+
+function suggestionAt(root, n) {
+  const row = learn.suggestions(dataDir(root), root)[Number(n) - 1];
+  if (!row) throw new LedgerError(`no suggestion ${n}. Run \`morpheus-ledger learnings\`.`);
+  return row;
+}
+
+function offer(root, proposal, text) {
+  const code = createHash("sha256").update(JSON.stringify(proposal)).digest("hex").slice(0, 4);
+  const path = join(stateDir(root), "offers.json");
+  writeAtomic(path, JSON.stringify({ ...readJson(path, {}), [code]: proposal }, null, 2) + "\n");
+  return `${text}\n\nShow the owner. It applies when they type: promote ${code}`;
+}
+
+function cmdRule(root, { flags }) {
+  const { pattern, action, why } = flags;
+  if (typeof pattern !== "string" || typeof why !== "string" || !["ask", "deny"].includes(action)) throw new LedgerError('usage: rule --pattern "<regex>" --action ask|deny --why "<one line>" (--from <suggestion> | --sample "<command>")');
+  let re;
+  try {
+    re = new RegExp(pattern);
+  } catch (e) {
+    throw new LedgerError(`bad pattern: ${e.message}`);
+  }
+  const from = flags.from ? suggestionAt(root, flags.from) : null;
+  const sample = from?.sample ?? (typeof flags.sample === "string" ? flags.sample : null);
+  if (!sample) throw new LedgerError("a rule needs the command it is meant to catch: --from a suggestion that recorded one, or --sample");
+  if (!re.test(sample)) throw new LedgerError(`the pattern does not fire on the recorded command: ${sample}`);
+  const benign = BENIGN.find((cmd) => re.test(cmd));
+  if (benign) throw new LedgerError(`the pattern also fires on \`${benign}\`. Narrow it.`);
+  return offer(root, { kind: "rule", rule: { pattern, action, why }, key: from?.key ?? null }, `Rule for this repo: ${action} any command matching /${pattern}/\n  because: ${why}\n  fires on: ${sample}`);
+}
+
+function cmdFact(root, { positional, flags }) {
+  const line = String(positional[0] ?? "").trim();
+  if (!line || line.includes("\n") || line.length > 200) throw new LedgerError('usage: fact "<one line, 200 characters at most>" [--from <suggestion>] [--replace <line number>]');
+  const facts = loadFacts(root);
+  const replace = flags.replace ? Number(flags.replace) : null;
+  if (replace !== null && !facts[replace - 1]) throw new LedgerError(`no fact ${flags.replace}`);
+  if (replace === null && facts.length >= FACTS_CAP) throw new LedgerError(`facts.md holds ${FACTS_CAP} lines. Replace one with --replace <line number>:\n${facts.map((f, i) => `${i + 1}. ${f}`).join("\n")}`);
+  const key = flags.from ? suggestionAt(root, flags.from).key : null;
+  return offer(root, { kind: "fact", line, replace, key }, `Fact for this repo${replace ? `, replacing "${facts[replace - 1]}"` : ""}:\n  ${line}`);
+}
+
+function promote(root, code) {
+  const path = join(stateDir(root), "offers.json");
+  const { [code]: p, ...rest } = readJson(path, {});
+  if (!p) return `No morpheus rule or fact has the code ${code}. Nothing changed.`;
+  if (p.kind === "rule") writeAtomic(rulesPath(root), JSON.stringify([...loadRules(root), { ...p.rule, added: now() }], null, 2) + "\n");
+  else {
+    const facts = loadFacts(root);
+    if (p.replace) facts[p.replace - 1] = p.line;
+    else facts.push(p.line);
+    writeAtomic(factsPath(root), facts.join("\n") + "\n");
+  }
+  writeAtomic(path, JSON.stringify(rest, null, 2) + "\n");
+  if (p.key) {
+    const n = learn.suggestions(dataDir(root), root).findIndex((r) => r.key === p.key) + 1;
+    if (n) learn.resolve(dataDir(root), root, n, "promoted");
+  }
+  return `The owner promoted a ${p.kind} for this repo: ${p.kind === "rule" ? `${p.rule.action} /${p.rule.pattern}/` : p.line}. It is in .morpheus/ and can be committed.`;
+}
+
+function dropRule(root, n) {
+  const rules = loadRules(root);
+  if (!rules[n - 1]) return `No morpheus rule ${n}. Nothing changed.`;
+  writeAtomic(rulesPath(root), JSON.stringify(rules.filter((_, i) => i !== n - 1), null, 2) + "\n");
+  return `The owner dropped rule ${n}: /${rules[n - 1].pattern}/.`;
+}
+
 function cmdLearnings(root) {
   const rows = learn.suggestions(dataDir(root), root);
-  return rows.length ? rows.map((r, i) => `${i + 1}. [${r.kind}] ${r.key}  seen ${r.count} times in ${r.sessions.length} sessions\n   ${r.insight}`).join("\n") : "no recurring patterns yet";
+  const rules = loadRules(root);
+  const facts = loadFacts(root);
+  return [
+    rows.length ? `Recurring patterns. The owner can type \`dismiss <n>\`.\n${rows.map((r, i) => `${i + 1}. [${r.kind}] ${r.key}  seen ${r.count} times in ${r.sessions.length} sessions\n   ${r.insight}${r.sample ? `\n   command: ${r.sample}` : ""}`).join("\n")}` : "no recurring patterns yet",
+    ...(rules.length ? [`Rules in this repo. The owner can type \`drop-rule <n>\`.\n${rules.map((r, i) => `${i + 1}. ${r.action} /${r.pattern}/  ${r.why}${staleRule(root, r) ? `  (no hits in ${RULE_TTL_DAYS} days, suggest dropping it)` : ""}`).join("\n")}`] : []),
+    ...(facts.length ? [`Facts in this repo (${facts.length} of ${FACTS_CAP}).\n${facts.map((f, i) => `${i + 1}. ${f}`).join("\n")}`] : []),
+  ].join("\n\n");
+}
+
+function matchRule(root, cmd) {
+  const rule = loadRules(root).find((r) => {
+    try {
+      return new RegExp(r.pattern).test(cmd);
+    } catch {
+      return false;
+    }
+  });
+  if (!rule) return null;
+  const path = join(stateDir(root), "rule-hits.json");
+  writeAtomic(path, JSON.stringify({ ...readJson(path, {}), [rule.pattern]: now() }) + "\n");
+  return rule;
+}
+
+function sweep(root) {
+  const cutoff = Date.now() - KEEP_DAYS * DAY;
+  const tasks = new Map(listTasks(root).map((t) => [t.id, t]));
+  const sessions = join(stateDir(root), "sessions");
+  for (const name of existsSync(sessions) ? readdirSync(sessions) : []) {
+    const p = join(sessions, name);
+    const task = tasks.get(readFileSync(p, "utf8").trim());
+    if (statSync(p).mtimeMs < cutoff && (!task || ["done", "abandoned"].includes(task.status))) unbind(root, name);
+  }
+  for (const task of tasks.values()) {
+    if (!["done", "abandoned"].includes(task.status) || Date.parse(task.updated) > cutoff) continue;
+    rmSync(taskPath(root, task.id), { force: true });
+    rmSync(lockPath(root, task.id), { force: true });
+  }
 }
 
 function approve(root, codes, away, sessionId) {
   const tasks = listTasks(root);
   const lines = [];
+  const done = [];
   for (const code of codes) {
     const fresh = tasks.find((t) => t.status === "proposed" && t.code === code);
     const amended = tasks.find((t) => t.pending?.code === code);
@@ -639,10 +780,11 @@ function approve(root, codes, away, sessionId) {
     task.status = "running";
     task.blocked = null;
     saveTask(root, task);
+    done.push(task.id);
     lines.push(`The owner approved ${task.id}. The contract is locked${away ? " with autonomy" : ""}.`);
   }
-  const first = tasks.find((t) => codes.includes(t.code) && t.status === "running");
-  if (first) bind(root, sessionId, first.id);
+  const current = boundTask(root, sessionId).task?.id;
+  if (done.length && !done.includes(current)) bind(root, sessionId, done[0]);
   return lines.join("\n");
 }
 
@@ -664,6 +806,15 @@ function hookPrompt(root, input) {
   if (attached) return attach(root, attached[1], input.session_id);
   const resumed = /^resume(?:\s+(\S+))?$/i.exec(prompt);
   if (resumed) return resume(root, resumed[1] ?? boundTask(root, input.session_id).task?.id);
+  const promoted = /^promote\s+([0-9a-f]{4})$/i.exec(prompt);
+  if (promoted) return promote(root, promoted[1].toLowerCase());
+  const dismissed = /^dismiss\s+(\d+)$/i.exec(prompt);
+  if (dismissed) {
+    const row = learn.resolve(dataDir(root), root, Number(dismissed[1]), "dismissed");
+    return row ? `The owner dismissed the morpheus suggestion "${row.key}". Do not raise it again.` : `No morpheus suggestion ${dismissed[1]}. Nothing changed.`;
+  }
+  const dropped = /^drop-rule\s+(\d+)$/i.exec(prompt);
+  if (dropped) return dropRule(root, Number(dropped[1]));
   const correction = learn.correctionOf(prompt);
   if (correction) learn.record(dataDir(root), { kind: "correction", repo: root, insight: correction, session: input.session_id });
   const { task } = boundTask(root, input.session_id);
@@ -685,6 +836,8 @@ function hookSessionStart(root, input) {
   }
   const nudge = learn.digest(dataDir(root), root, join(stateDir(root), "suggested-on"));
   if (nudge) lines.push(nudge);
+  const facts = loadFacts(root);
+  if (facts.length) lines.push(`Facts the owner recorded for this repo:\n${facts.map((f) => `- ${f}`).join("\n")}`);
   return lines.length ? JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: lines.join("\n\n") } }) : "";
 }
 
@@ -698,7 +851,7 @@ function gated(root, input, b, hit) {
   const allowed = hit.cls === "merge" ? g.merge && b.task.status === "done" : g.allow.includes(hit.cls);
   if (allowed) return "";
   const need = hit.cls === "merge" ? "a merge grant and a task that is done" : `the "${hit.cls}" grant`;
-  learn.record(dataDir(root), { key: `guard: ${hit.cls} ${hit.why}`, kind: "guard", repo: root, insight: `blocked ${hit.why} under ${b.task.id}`, session: input.session_id });
+  learn.record(dataDir(root), { key: `guard: ${hit.cls} ${hit.why}`, kind: "guard", repo: root, insight: `blocked ${hit.why} under ${b.task.id}`, session: input.session_id, sample: input.tool_input?.command });
   return decision(g.autonomy === "away" ? "deny" : "ask", `Morpheus: ${hit.why} needs ${need}, and contract ${b.task.id} does not record it. Only the owner can add it.`);
 }
 
@@ -712,8 +865,10 @@ function hookPreToolUse(root, input) {
     if (/(?:morpheus-ledger|ledger\.mjs["']?)\s+propose\b/.test(cmd) && !live) bind(root, input.session_id, PENDING);
     const ctx = { delivery: b.spec?.grants.delivery ?? "commit", branch: currentBranch(root), trunk: trunk(root) };
     const hit = classifyCommand(cmd, ctx);
-    if (hit?.cls === "protected") return decision("deny", `Morpheus: ${hit.why}. Use \`morpheus-ledger status\`, \`run\`, \`pass\`, or \`amend\`.`);
+    if (hit?.cls === "protected") return decision("deny", `Morpheus: ${hit.why}. The ledger is the interface.`);
     if (b.broken) return decision("deny", b.broken);
+    const rule = matchRule(root, cmd);
+    if (rule) return decision(rule.action === "deny" || b.spec?.grants.autonomy === "away" ? "deny" : "ask", `Morpheus rule for this repo: ${rule.why}`);
     if (!b.task || (!live && hit?.cls !== "merge")) return "";
     return gated(root, input, b, hit);
   }
@@ -729,6 +884,7 @@ function hookPreToolUse(root, input) {
   const fileRoot = findRoot(near);
   const rel = relative(stateDir(fileRoot) === stateDir(root) ? fileRoot : root, abs).split("\\").join("/");
   if (outside(rel)) return "";
+  if (rel === ".morpheus/guards.json" || rel === ".morpheus/facts.md") return decision("deny", "Morpheus: this repo's rules and facts change only when the owner types `promote <code>`. Propose one with `morpheus-ledger rule` or `morpheus-ledger fact`.");
   if (b.broken) return decision("deny", b.broken);
   if (b.pending) return decision("deny", "Morpheus: a contract awaits the owner's approval. Show it to them and wait for `approve <code>`. They can type `release` to drop it.");
   if (!live) return "";
@@ -774,7 +930,7 @@ function hookFailure(root, input) {
   const error = input.error ?? input.reason ?? "";
   const denied = input.hook_event_name === "PermissionDenied";
   const key = denied ? learn.deniedKey(input.tool_name, input.tool_input) : learn.failureKey(input.tool_name, input.tool_input, error);
-  learn.record(dataDir(root), { key, kind: denied ? "denied" : "failure", repo: root, insight: String(error).trim().split("\n")[0], session: input.session_id });
+  learn.record(dataDir(root), { key, kind: denied ? "denied" : "failure", repo: root, insight: String(error).trim().split("\n")[0], session: input.session_id, sample: input.tool_input?.command });
   return "";
 }
 
@@ -785,16 +941,36 @@ const HOOKS = {
   PostToolUseFailure: hookFailure,
   PermissionDenied: hookFailure,
   Stop: hookStop,
-  SessionEnd: (root) => (learn.prune(dataDir(root)), ""),
+  SessionEnd: (root) => (learn.prune(dataDir(root)), sweep(root), ""),
 };
+
+function hasRules(cwd) {
+  for (let dir = cwd; dir; dir = dirname(dir)) {
+    if (existsSync(join(dir, ".morpheus", "guards.json"))) return true;
+    if (existsSync(join(dir, ".git")) || dir === dirname(dir)) return false;
+  }
+  return false;
+}
+
+function idle(event, raw, input) {
+  const data = process.env.CLAUDE_PLUGIN_DATA;
+  if (!data || !input.session_id || !["PreToolUse", "Stop"].includes(event)) return false;
+  if (existsSync(join(data, "sessions", String(input.session_id).replace(/[^\w-]/g, "_")))) return false;
+  if (event === "Stop") return true;
+  if (/morpheus|ledger|\/locks\/|learnings\.jsonl/i.test(raw)) return false;
+  return input.tool_name !== "Bash" || !hasRules(input.cwd);
+}
 
 function cmdHook(root, { positional }) {
   const fn = HOOKS[positional[0]];
   if (!fn) throw new LedgerError(`unknown hook ${positional[0]}`);
   let input = {};
+  let raw = "";
   try {
-    input = JSON.parse(readFileSync(0, "utf8"));
+    raw = readFileSync(0, "utf8");
+    input = JSON.parse(raw);
   } catch {}
+  if (idle(positional[0], raw, input)) return "";
   try {
     root = sessionRoot(findRoot(input.cwd ?? root), input.session_id);
     if (tryGit(root, "rev-parse", "--git-dir") === null) return "";
@@ -823,15 +999,19 @@ const COMMANDS = {
   done: cmdDone,
   receipt: cmdReceipt,
   learnings: cmdLearnings,
+  rule: cmdRule,
+  fact: cmdFact,
   hook: cmdHook,
 };
+
+export const COMMAND_NAMES = Object.keys(COMMANDS);
 
 export function main(argv, cwd = process.cwd()) {
   const [name, ...rest] = argv;
   const fn = COMMANDS[name];
   if (!fn) return { text: `usage: morpheus-ledger <${Object.keys(COMMANDS).filter((c) => c !== "hook").join("|")}>`, code: 2 };
   try {
-    const out = fn(findRoot(cwd), parseFlags(rest));
+    const out = fn(name === "hook" ? cwd : findRoot(cwd), parseFlags(rest));
     return typeof out === "string" ? { text: out, code: 0 } : out;
   } catch (e) {
     if (e instanceof LedgerError) return { text: e.message, code: 1 };

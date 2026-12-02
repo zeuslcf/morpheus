@@ -1,33 +1,41 @@
 ---
 name: interrogate
-description: "Use for \"interrogate\", \"adversarial review\", \"challenge this\", \"stress test this code\", \"blast radius of X\", \"what could this break\", or \"tear this apart\". Four independent reviewers with distinct lenses challenge a change, then a lead judgment filters the findings."
+description: "Use for /interrogate, \"try to break this diff\", \"what could this break\", or \"adversarial review\". Four reviewers with distinct lenses attack a change, then a lead verdict buckets the findings."
 ---
 
 # Interrogate
 
-Spawn four reviewers to adversarially review a code change. Each gets the same diff and rubric and a distinct lens, per the panel mechanics in the `arena` skill. The deliverable is a synthesized verdict. Do not auto-apply changes. Seats spread across tiers per `${CLAUDE_PLUGIN_ROOT}/references/models.md`.
+Four reviewers adversarially review a code change. Each gets the same diff and rubric and a distinct lens, per the panel mechanics in the `arena` skill. The deliverable is a verdict. Do not auto-apply changes.
 
-## Step 1. Determine scope
+1. **Scope.** The files or diff the user points at, else `git diff main...HEAD` against the base branch, plus the surrounding files the reviewers need.
+2. **Intent.** One paragraph on what the change is meant to do, from the user's message, commits, the PR body, and the code. If unclear, ask.
+3. **Reviewers.** Spawn all four in one message, `subagent_type: "general-purpose"`, each a fresh context, tiers per `${CLAUDE_PLUGIN_ROOT}/references/models.md`. Build each prompt from `${CLAUDE_SKILL_DIR}/references/reviewer.md` with the intent, the diff, the seat's lens, and `{PRINCIPLES_DIR}` set to `${CLAUDE_PLUGIN_ROOT}/references/principles`.
 
-Use the files or diff the user points at, or `git diff main...HEAD` against the base branch. Package the diff plus the surrounding files the reviewers need.
+   | Seat | Lens | Tier |
+   |---|---|---|
+   | A | Correctness | Synthesis |
+   | B | Maintainability and code quality | Code delegate |
+   | C | Adversarial inputs and security | Exploration |
+   | D | Safety fact | Code delegate |
 
-## Step 2. State the intent
+   Seat D owns the blast radius. It finds the one fact the change is safe because of and proves it by running real code. For a wide change, run seat D's question through `arena` in coverage shape instead.
+4. **Judge.** Deduplicate and mark consensus per the panel mechanics in `arena`. You are the lead, not an aggregator: the reviewers saw a diff and one paragraph, and you have the whole conversation.
 
-Write one paragraph stating what the change is meant to do, from the user's message, commits, the PR body, and the code. If unclear, ask.
+## Filtering
 
-## Step 3. Spawn reviewers
+- Dismiss, with a one-line reason: a hypothetical no caller can reach (trace the call site), a preference with no concrete problem, a finding on untouched code or on a pattern consistent with the codebase, an abstraction the code does not yet need.
+- A seat whose findings are all nits means the code is probably fine. Say so.
+- Be slow to dismiss what two seats flagged independently, anything naming a concrete execution path, and any security finding, correctness bug, or proven breakage, even from one seat.
+- If seat D got no further than pointing at the line, the change is unproven, not safe. That is an act-on item naming the cheapest test that would settle it.
 
-Spawn all four in one message with the Agent tool, `subagent_type: "general-purpose"`, each a fresh context.
+## Verdict
 
-| Seat | Lens | Tier |
-|---|---|---|
-| A | Correctness | Synthesis |
-| B | Maintainability and code quality | Code delegate |
-| C | Adversarial inputs and security | Exploration |
-| D | Safety fact | Code delegate |
+- Intent. The paragraph from step 2.
+- Reviewers. One line per seat: lens, tier, finding count.
+- Safety fact. The fact, the proof ladder step reached, and the proof or the word unproven.
+- Act on. Correctness, security, maintainability, or breakage beyond the diff that would block a PR. More than five items means filter harder.
+- Consider. Legitimate, but the cost of addressing it now is unclear. Name the tradeoff.
+- Noted. Valid but not actionable.
+- Dismissed. One-line rationale each, so the user can override you.
 
-Build each prompt from `references/reviewer-prompt.md` with the intent, the diff, `references/rubric.md`, and the seat's lens. Seat D owns the blast radius. It finds the one fact the change is safe because of and proves it by running real code. For a wide change, run seat D's question through `arena` in coverage shape instead.
-
-## Step 4. Judge
-
-Deduplicate and mark consensus per the panel mechanics in `arena`, weighting lone findings by lens. Then filter, bucket, and report per `references/lead-judgment.md`.
+Each finding names the seats that raised it.

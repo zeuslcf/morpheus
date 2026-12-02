@@ -1,6 +1,6 @@
 ---
 name: how
-description: "Use for \"how does X work\", \"teach me X\", \"explain this to me\", code walkthroughs before changing something, and placement questions such as \"where should this live\". Explains subsystem architecture and runtime flow. Use why for motivation."
+description: "Use for /how, \"how does X work\", \"walk me through X\", or \"teach me X\". Explains a subsystem's structure and runtime flow as a mental model with file references."
 ---
 
 # How

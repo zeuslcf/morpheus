@@ -57,7 +57,11 @@ function rmTargetsOutside(s) {
   });
 }
 
+const RULES_FILE = /\.morpheus\/(guards\.json|facts\.md)/;
+const READS = /^(git\s+(add|diff|log|show|status|commit|restore\s+--staged)|cat|head|tail|less|wc|ls)\b/;
+
 function classifySegment(s, ctx) {
+  if (RULES_FILE.test(s) && !READS.test(s)) return { cls: "protected", why: "this repo's rules and facts change only when the owner types `promote <code>`" };
   if (/^git\s+push\b/.test(s)) {
     if (/\s(-f|--force)(\s|$)/.test(s) || /\s\+\S+/.test(s)) return { cls: "git", why: "force-push" };
     if (/\s--force-with-lease\b/.test(s) && (ctx.delivery !== "stack" || pushesTrunk(s, ctx))) return { cls: "git", why: "force-push outside a stack branch" };

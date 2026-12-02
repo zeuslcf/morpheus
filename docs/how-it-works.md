@@ -107,11 +107,16 @@ flowchart LR
     N -->|no| OLD["Dropped after 30 days"]
     N -->|yes| SUG["Suggestion"]
     SUG --> NUDGE["One line at session start,<br/>at most once a day"]
-    NUDGE --> REF["/morpheus:reflect"]
+    NUDGE --> REF["/morpheus:reflect<br/>proposes a fix"]
     REF --> O{"Owner decides"}
-    O -->|"fix it"| FIX["A check in the repo,<br/>a line of guidance,<br/>or a small skill edit"]
-    O -->|"ignore"| X["Dismissed"]
+    O -->|"promote CODE"| FIX["A rule that asks or denies a command,<br/>or a fact shown at every session start"]
+    O -->|"approves a task"| MECH["A check in the repo<br/>or a small skill edit"]
+    O -->|"dismiss N"| X["Dismissed"]
+    FIX --> STALE{"Rule unused<br/>for 90 days?"}
+    STALE -->|yes| DROP["Suggested for removal,<br/>owner types drop-rule N"]
 ```
+
+A rule must match the command that caused the friction and must not match ordinary commands such as `git status`. Facts are capped at 30 lines.
 
 ## Where state lives
 
@@ -120,4 +125,5 @@ flowchart LR
 | Locked contract and grants | plugin data directory | the approval hook only |
 | Proposals, evidence, session bindings | `.git/morpheus/`, shared by every worktree, never committed | the ledger |
 | Learnings | plugin data directory | hooks |
+| Repo rules and facts | `.morpheus/guards.json`, `.morpheus/facts.md`, committable | the hook, when the owner types `promote` |
 | Receipt | commit trailer or PR body, or `.morpheus/tasks/` when the repo opts in | the agent, from `morpheus-ledger receipt` |

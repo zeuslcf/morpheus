@@ -69,9 +69,11 @@ morpheus-ledger log <task> "<one line>"     one line per session or iteration
 morpheus-ledger block <task> "<reason>"     cannot go on without the owner; only they resume it
 morpheus-ledger receipt <task>              the summary for a PR body or commit trailer
 morpheus-ledger init --receipt commit       this repo also commits each receipt to .morpheus/tasks/
-morpheus-ledger learnings                   recurring friction recorded in this repo
+morpheus-ledger learnings                   recurring friction, and this repo's rules and facts
+morpheus-ledger rule --from <n> --pattern "<regex>" --action ask|deny --why "<line>"
+morpheus-ledger fact "<line>" [--from <n>] [--replace <line number>]
 ```
 
 ## Where state lives
 
-Contracts, evidence, and session bindings live in the git directory, shared by every worktree and never committed. Locks live in the plugin's data directory. Nothing is written to the working tree unless the repo opted into committed receipts. Do not read or write these files. The ledger is the interface.
+Contracts, evidence, and session bindings live in the git directory, shared by every worktree and never committed. Locks live in the plugin's data directory. Nothing is written to the working tree unless the repo opted into committed receipts, or the owner promoted a rule or fact, which live in `.morpheus/guards.json` and `.morpheus/facts.md` and can be committed. Do not read or write these files. The ledger is the interface.

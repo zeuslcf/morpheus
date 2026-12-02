@@ -1,6 +1,6 @@
 ---
 name: architect
-description: "Use for /architect, \"architect this\", \"design this\", or non-trivial work where jumping to code would lock in the wrong shape. Sketches types, signatures, and module structure across several candidates and hands the chosen sketch to implementation."
+description: "Use for /architect, \"architect this\", or \"design the types and modules first\". Produces a sketch of types, signatures, and module boundaries, with no implementation, for the owner to agree."
 ---
 
 # Architect

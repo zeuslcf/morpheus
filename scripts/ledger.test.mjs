@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { main } from "./ledger.mjs";
+import { COMMAND_NAMES, main } from "./ledger.mjs";
 import { classifyCommand, classifyMcp, classifyPath } from "./guard.mjs";
 import * as learn from "./learn.mjs";
 
@@ -390,4 +390,54 @@ test("a failure seen in two sessions becomes a suggestion, once a day", () => {
   hook(dir, "UserPromptSubmit", { prompt: "no, that's the wrong file" });
   assert.ok(learn.load(data).some((r) => r.kind === "correction" && r.repo === dir));
   assert.match(main(["learnings"], dir).text, /npm test/);
+  assert.match(hook(dir, "UserPromptSubmit", { prompt: "dismiss 1" }), /dismissed/);
+  assert.equal(learn.suggestions(data, dir).length, 0);
+});
+
+test("a suggestion becomes a repo rule or fact only when the owner promotes it", () => {
+  const dir = repo();
+  const data = process.env.CLAUDE_PLUGIN_DATA;
+  const legacy = "npm run build:legacy";
+  for (const session_id of ["s1", "s2"]) hook(dir, "PostToolUseFailure", { session_id, tool_name: "Bash", tool_input: { command: legacy }, error: "Error: legacy build removed" });
+  const rule = (pattern) => main(["rule", "--from", "1", "--pattern", pattern, "--action", "deny", "--why", "the legacy build is gone"], dir);
+  assert.match(rule("npm").text, /also fires on/);
+  assert.match(rule("yarn build").text, /does not fire/);
+  const code = /promote ([0-9a-f]{4})/.exec(rule(legacy).text)[1];
+  assert.equal(bash(dir, legacy, "s9"), "allow");
+  assert.equal(edit(dir, ".morpheus/guards.json", "s9"), "deny");
+  assert.equal(bash(dir, "echo '[]' > .morpheus/guards.json", "s9"), "deny");
+  assert.match(hook(dir, "UserPromptSubmit", { prompt: "promote 0000" }), /Nothing changed/);
+  assert.match(hook(dir, "UserPromptSubmit", { prompt: `promote ${code}` }), /promoted a rule/);
+  assert.equal(bash(dir, legacy, "s9"), "deny");
+  assert.equal(bash(dir, "git add .morpheus/guards.json", "s9"), "allow");
+  assert.equal(learn.suggestions(data, dir).length, 0);
+  const fact = /promote ([0-9a-f]{4})/.exec(main(["fact", "Tests need the local database running"], dir).text)[1];
+  hook(dir, "UserPromptSubmit", { prompt: `promote ${fact}` });
+  assert.match(hook(dir, "SessionStart", { session_id: "s8" }), /Tests need the local database/);
+  assert.match(main(["learnings"], dir).text, /deny \/npm run build:legacy\//);
+  assert.match(hook(dir, "UserPromptSubmit", { prompt: "drop-rule 1" }), /dropped rule 1/);
+  assert.equal(bash(dir, legacy, "s9"), "allow");
+});
+
+test("every ledger command named in the docs exists", () => {
+  const root = new URL("..", import.meta.url).pathname;
+  const docs = readdirSync(root, { recursive: true }).filter((f) => f.endsWith(".md") && !/^(node_modules|evals\/results)\//.test(f));
+  assert.ok(docs.length > 10);
+  for (const doc of docs) {
+    for (const [, name] of readFileSync(join(root, doc), "utf8").matchAll(/morpheus-ledger\s+([a-z][a-z-]*)/g)) assert.ok(COMMAND_NAMES.includes(name), `${doc} names \`morpheus-ledger ${name}\`, which does not exist`);
+  }
+});
+
+test("a repeated title gets a new id, an approved amendment binds its session, and old tasks are swept", () => {
+  const dir = repo();
+  const first = approved(dir, [...QUICK, "--scope-in", "src"]);
+  const loose = main(["amend", first, "--reason", "b is wrong", "--drop", "b"], dir);
+  hook(dir, "UserPromptSubmit", { session_id: "s2", prompt: `approve ${/approve ([0-9a-f]{4})/.exec(loose.text)[1]}` });
+  assert.equal(edit(dir, "lib/x.txt", "s2"), "deny");
+  assert.equal(propose(dir).id, `${first}-2`);
+  hook(dir, "UserPromptSubmit", { prompt: `release ${first}` });
+  const file = join(sh(dir, "git rev-parse --absolute-git-dir"), "morpheus", "tasks", `${first}.json`);
+  writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), updated: "2020-01-01T00:00:00Z" }));
+  hook(dir, "SessionEnd", {});
+  assert.equal(existsSync(file), false);
 });

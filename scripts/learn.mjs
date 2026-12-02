@@ -30,19 +30,29 @@ function save(dataDir, records) {
   renameSync(tmp, file(dataDir));
 }
 
-export function record(dataDir, { key, kind, repo, insight, session }) {
+export function record(dataDir, { key, kind, repo, insight, session, sample }) {
   const records = load(dataDir);
   const ts = new Date().toISOString();
   const found = key && records.find((r) => r.key === key && r.repo === repo && r.status !== "dismissed");
   if (found) {
     found.count += 1;
     found.last = ts;
+    if (sample) found.sample = String(sample).slice(0, 300);
     if (session && !found.sessions.includes(session)) found.sessions = [...found.sessions, session].slice(-10);
     if (found.status === "raw" && found.sessions.length >= 2) found.status = "suggested";
   } else {
-    records.push({ key: key ?? null, kind, repo, insight: String(insight).slice(0, 200), sessions: session ? [session] : [], count: 1, first: ts, last: ts, status: "raw" });
+    records.push({ key: key ?? null, kind, repo, insight: String(insight).slice(0, 200), sessions: session ? [session] : [], count: 1, first: ts, last: ts, status: "raw", ...(sample ? { sample: String(sample).slice(0, 300) } : {}) });
   }
   save(dataDir, records);
+}
+
+export function resolve(dataDir, repo, n, status) {
+  const records = load(dataDir);
+  const target = records.filter((r) => r.status === "suggested" && r.repo === repo)[n - 1];
+  if (!target) return null;
+  target.status = status;
+  save(dataDir, records);
+  return target;
 }
 
 export function correctionOf(prompt) {

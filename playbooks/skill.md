@@ -11,7 +11,7 @@ Write, edit, or measure a skill. A skill edit lands only when a measurement show
    - `disable-model-invocation: true` only on user-driven workflows.
    - Files in the skill use `${CLAUDE_SKILL_DIR}`. Files elsewhere in the plugin use `${CLAUDE_PLUGIN_ROOT}`.
 5. Write an organic prompt that reproduces the failure. What a user would type, nothing about what is measured.
-6. Run it in a fresh session with and without the edit. This is by hand until the plugin has eval cases. Keep the edit only when the behavior changes.
+6. Save it as a case under `evals/<name>/` (`prompt.md` and `graders/criteria.md`) and run `claude plugin eval . --case <name>`, which scores it with and without the plugin. Keep the edit only when the score with the plugin is higher and no other case drops.
    - No change with the skill never invoked means the description does not trigger. Fix the description, not the body.
 7. Read the transcripts yourself per `references/transcripts.md`. Grade from what the run did, never from its self-report.
 8. `claude plugin validate <plugin-root> --strict`, then cut prose that changes no decision.

@@ -24,6 +24,7 @@ Node 20 or later and git. There are no dependencies, and a change should not add
 | `SKILL.md`, `playbooks/`, `references/` | What the agent reads |
 | `skills/`, `agents/` | Skills and agents usable on their own |
 | `docs/how-it-works.md` | Diagrams of the lifecycle, guardrails, and learning loop |
+| `evals/` | Cases that score a skill with and without the plugin: `claude plugin eval . --case <name>` |
 
 ## Rules for a change
 
@@ -32,7 +33,8 @@ Node 20 or later and git. There are no dependencies, and a change should not add
 3. **Only the owner loosens.** Nothing an agent can run may approve, widen, or abandon a contract. Those happen only through words the owner types.
 4. **Stack neutral.** No language or framework documentation, and no product names in prose. Command names inside `guard.mjs` are the exception, because the guard has to recognise them.
 5. **Prose gets shorter.** State a rule once, in the file that owns it. If a hook enforces something, the docs do not also ask for it.
-6. **Docs match the code.** A command or flag you add, change, or remove is updated in `references/contract.md`, and in `docs/how-it-works.md` when the flow changes.
+6. **A skill edit is measured.** Add or update a case under `evals/` and include the with and without scores in the PR. Evals cost model usage, so they run on your machine, not in CI.
+7. **Docs match the code.** A test fails when a doc names a ledger command that does not exist. A command or flag you add, change, or remove is updated in `references/contract.md`, and in `docs/how-it-works.md` when the flow changes.
 
 ## Pull requests
 

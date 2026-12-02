@@ -38,6 +38,7 @@ Until you approve, the agent cannot edit a file. After that it cannot leave the 
 | `resume` | Restart a task the agent blocked. |
 | `attach <task>` | Pick a task up in a new session. |
 | `release` | Drop the contract. |
+| `promote <code>` / `dismiss <n>` | Accept or reject something it learned. |
 
 ## More
 

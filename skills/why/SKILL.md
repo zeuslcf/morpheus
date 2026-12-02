@@ -7,40 +7,20 @@ description: "Use for \"why does X work this way\", \"why we picked Y\", design 
 
 Investigate the motivation behind code. The `how` skill answers what the code does. `why` answers what forces gave it its shape.
 
-Investigators run on the exploration tier and the synthesizer on the synthesis tier, per `references/models.md` at the plugin root. Confidence rules live in `${CLAUDE_SKILL_DIR}/references/epistemics.md`. Replace `{EPISTEMICS_PATH}` in each prompt template with that absolute path.
+Investigators run on the exploration tier and the synthesizer on the synthesis tier, per `${CLAUDE_PLUGIN_ROOT}/references/models.md`. Templates are in `${CLAUDE_SKILL_DIR}/references/prompts.md`, and the confidence rules in `${CLAUDE_SKILL_DIR}/references/epistemics.md`.
 
-## Step 1. Understand the target and the question
+1. **Target and question.** The target is code, a pattern, a feature, or a named decision. If it is vague, state your guess in one line and proceed.
+2. **Code anchor.** Gather it inline before spawning anything: paths and line ranges, symbols, commits, PR numbers, and ticket ids. Every investigator gets it. The latest commit is rarely the whole story, so trace back.
 
-The target is a chunk of code, a pattern, a feature, or a named decision. The question is a rationale, a tradeoff, a motivating edge case, an external constraint, dead code, or a history sweep. If the target is vague, state your guess in one line and proceed.
+   ```bash
+   git blame -L <start>,<end> <file>
+   git log --oneline -20 -- <file>
+   gh pr view <number> --json title,body,comments,reviews,closingIssuesReferences
+   ```
 
-## Step 2. Establish the code anchor
+   If the PR body already answers a trivial single-commit question completely, answer inline and say so.
+3. **Investigators.** Map each MCP server in this session to one category in `references/sources.md` by server name, instructions, and tool names. Spawn the source control investigator always, plus one per category with an MCP present, all in one message, `subagent_type: "general-purpose"` for MCP access. Each gets the investigator template filled with its row, the anchor, and the question. A category with no MCP is a gap in the final report.
+4. **Synthesizer.** Spawn one, `subagent_type: "general-purpose"`, with the synthesizer template filled with every investigator's findings, the categories with no MCP, the anchor, and the question.
+5. **Present** the synthesizer's output with light edits at most. Do not rewrite the confidence language.
 
-Gather inline before spawning anything.
-
-```bash
-git blame -L <start>,<end> <file>
-git log --oneline -20 -- <file>
-gh pr view <number> --json title,body,comments,reviews,closingIssuesReferences
-```
-
-Record paths and line ranges, symbols, commits, PR numbers, and ticket ids. Every investigator gets this anchor.
-
-## Step 3. Spawn investigators
-
-Map each MCP server in this session to one category in `references/sources.md` by server name, instructions, and tool names. A category with no MCP is a gap in the final report.
-
-Spawn the source control investigator always, plus one per category with an MCP present, all in one message, `subagent_type: "general-purpose"` for MCP access. They must not write anything. Each gets `references/investigator-prompt.md` filled with its row from `references/sources.md`, the code anchor, and the question.
-
-If the PR body already answers a single-commit trivial question completely, answer inline and say so.
-
-## Step 4. Synthesize
-
-Spawn one synthesizer, `subagent_type: "general-purpose"` so it can spot-check citations through MCP. Give it `references/synthesizer-prompt.md` filled with every investigator's findings, the categories with no MCP, the code anchor, and the question.
-
-## Step 5. Present
-
-Present the synthesizer's output with light edits at most. Do not rewrite the confidence language.
-
-If the question precedes a change to this code, add a constraint set after sources consulted. Preserve, behavior the record shows was deliberate. Change, behavior the record shows was accidental or obsolete. Avoid, approaches the record shows were tried and rejected. Risk, behavior with no recorded rationale that a change might break.
-
-The latest commit is rarely the whole story. Trace back.
+When the question precedes a change to this code, add a constraint set after the sources: Preserve, behavior the record shows was deliberate. Change, behavior it shows was accidental or obsolete. Avoid, approaches it shows were tried and rejected. Risk, behavior with no recorded rationale that a change might break.

@@ -1,25 +1,20 @@
 ---
 name: no-comments
-description: Use for "strip the comments", "no comments", /no-comments, or when a diff carries narration, banners, or suppression comments. Spawns the comment-reviewer agent, applies accepted deletions, and offers encodings for claimed constraints.
+description: Use for /no-comments, "strip the comments", "no comments", or when a diff carries narration, banners, or suppression comments. Deletes them and offers an encoding for each claimed constraint.
 ---
 
 # No comments
 
-The reviewer reports. This skill deletes.
+Scope is the caller's files or diff, else the current diff against the base branch, default `main`, including the working tree. For a large scope, hand steps 1 and 2 to one read-only `general-purpose` agent with this file and apply its report yourself.
 
-## Scope
-
-The caller's files or diff, else the current diff against the base branch, default `main`, including the working tree.
-
-## Steps
-
-1. Spawn the `Agent` tool with `subagent_type: "morpheus:comment-reviewer"`. Pass the scope. Do not restate its rules.
-2. Audit the report before applying it.
-   - Reject entries outside the scope. A keep without a named exception becomes a delete.
-   - Before accepting a thin `IMPORTANT` or `do not remove` verdict, read the code around its symbol. An ambiguous delete stands. An ambiguous keep becomes a delete.
-   - Grep the scope for lint and TypeScript suppressions the report missed. A correctness or safety suppression is a `MUST KILL`.
-   - Rerun the reviewer once with the failure named when the report is unusable. Fail on a second.
-3. Delete every accepted entry and every accepted suppression.
-4. Fix each `MUST KILL` with the smallest root-cause change in scope, per `fix-root-causes` and `laziness-protocol`. Report out-of-scope root causes open. Never add a symptom guard.
-5. For constraint comments such as `do not remove` or `talk to X before changing`, offer the cheapest in-scope type, runtime, test, or CI lint. Wait for interactive approval, or caller pre-approval on unattended runs. Encode then delete when approved. Otherwise delete and report the constraint open.
-6. Report the deletion count, restored comments, reruns, fixes, encodings, and open work.
+1. **Classify every comment and suppression in scope.** Delete narration, banners, commented-out blocks, and workaround justifications. When unsure, delete. The only keeps are:
+   - Legal or license headers.
+   - Non-obvious behavior forced by a dependency, platform, or protocol the code cannot reshape.
+   - Formatter-ignore markers, and lint suppressions whose rule is faulty, pedantic, or style-only.
+   - Doc comments that define a public API contract.
+   - Issue or RFC links that explain a constraint code cannot express.
+2. **Flag `MUST KILL`.** A comment explaining a surprise in our own code is not a keep: name the symbol and the rename, extract, type, or restructure that makes the behavior obvious. Look up the rule behind every lint or type-checker suppression, and flag the guilty symbol when the rule protects correctness or safety. `IMPORTANT` and `do not remove` are claims, so read the code around them and keep only a proven external gotcha on a live path.
+3. **Delete** every comment and suppression not kept.
+4. **Fix each `MUST KILL`** with the smallest root-cause change in scope, per `fix-root-causes` and `laziness-protocol` in `${CLAUDE_PLUGIN_ROOT}/references/principles`. Report out-of-scope root causes open. Never add a symptom guard.
+5. **Constraint comments**, such as `do not remove` or `ask someone before changing`: offer the cheapest in-scope type, runtime check, test, or lint that encodes the constraint. Wait for approval, or the caller's pre-approval on unattended runs. Encode then delete when approved. Otherwise delete and report the constraint open.
+6. **Report** the deletion count, each keep with its exception, fixes, encodings, and open work.
