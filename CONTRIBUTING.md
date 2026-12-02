@@ -42,6 +42,15 @@ Node 20 or later and git. There are no dependencies, and a change should not add
 - The body says what changed, why, and how you verified it.
 - Both commands under Setup pass.
 
+## Releasing
+
+Maintainer only. Versions follow semantic versioning: a change that makes an existing contract or command behave differently is a major version.
+
+1. Set `version` in `.claude-plugin/plugin.json` and merge it.
+2. Tag that commit `v<version>` and push the tag.
+
+The release workflow checks that the tag matches the plugin version, runs the tests, and publishes a release with notes generated from the merged changes.
+
 ## Reporting a problem
 
 Open an issue with what you ran, what you expected, and what happened. For a way to get around a guardrail, include the exact command or tool call. If it could harm people who already use morpheus, report it privately to the maintainer first.
