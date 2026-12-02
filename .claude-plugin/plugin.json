@@ -1,0 +1,8 @@
+{
+  "name": "morpheus",
+  "description": "A software factory bound by contracts: you approve what gets built, hooks hold the agent to it, every item is proven with evidence, and recurring friction is recorded for you to act on.",
+  "version": "2.0.0",
+  "author": { "name": "Zouhair Loucif" },
+  "license": "MIT",
+  "keywords": ["workflow", "principles", "review", "subagents", "unslop"]
+}

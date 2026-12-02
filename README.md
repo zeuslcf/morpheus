@@ -1,0 +1,48 @@
+# morpheus
+
+A contract-bound software factory for Claude Code. The agent proposes what it will build and how each part is proven. You approve it. Hooks then hold the agent to that contract until every item has recorded proof.
+
+Use it when you want an agent to finish real work without drifting out of scope, weakening tests, or calling it done early.
+
+## Install
+
+```bash
+git clone https://github.com/zeuslcf/morpheus.git
+claude plugin marketplace add ./morpheus
+claude plugin install morpheus@morpheus-local
+```
+
+Needs `node` 20+ and `git`. `gh` only for PR delivery. No packages.
+
+## How it works
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> proposed: /morpheus your task
+    proposed --> running: you type approve CODE
+    running --> blocked: agent needs you
+    blocked --> running: you type resume
+    running --> done: every check re-runs, diff audited
+    done --> [*]
+```
+
+Until you approve, the agent cannot edit a file. After that it cannot leave the contract's scope, edit tests the contract does not name, stop with items unproven, or run destructive git, deploys, outbound messages, or dependency changes without a grant you gave.
+
+## What you type
+
+| Type | Effect |
+|---|---|
+| `/morpheus <task>` | Start. The agent shows a contract and a code. |
+| `approve <code>` | Lock the contract. Add `away` to let it run unattended. |
+| `resume` | Restart a task the agent blocked. |
+| `attach <task>` | Pick a task up in a new session. |
+| `release` | Drop the contract. |
+
+## More
+
+- [How it works, in four diagrams](docs/how-it-works.md): lifecycle, who does what, guardrails, learning loop.
+- [The contract and the agent's commands](references/contract.md).
+- Skills usable alone as `/morpheus:<name>`: `how`, `why`, `architect`, `arena`, `interrogate`, `reflect`, `unslop`, `technical-writing`, `no-comments`.
+
+Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). MIT, see `LICENSE`.

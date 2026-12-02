@@ -1,0 +1,6 @@
+{
+  "name": "morpheus-local",
+  "description": "Local marketplace for installing morpheus from its own checkout.",
+  "owner": { "name": "Zouhair Loucif" },
+  "plugins": [{ "name": "morpheus", "source": "./" }]
+}
