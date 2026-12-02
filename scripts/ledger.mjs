@@ -60,24 +60,39 @@ function real(p) {
   }
 }
 
+const repos = new Map();
+
+function repoInfo(dir) {
+  if (repos.has(dir)) return repos.get(dir);
+  const out = tryGit(dir, "rev-parse", "--path-format=absolute", "--show-toplevel", "--git-common-dir");
+  const [top, common] = out ? out.split("\n") : [];
+  const info = top && common ? { top: real(top), common: real(common) } : null;
+  repos.set(dir, info);
+  if (info) repos.set(info.top, info);
+  return info;
+}
+
 function findRoot(cwd) {
-  const top = tryGit(cwd, "rev-parse", "--show-toplevel");
-  return real(top ?? cwd);
+  return repoInfo(cwd)?.top ?? real(cwd);
 }
 
 function currentBranch(root) {
   return tryGit(root, "rev-parse", "--abbrev-ref", "HEAD");
 }
 
+const trunks = new Map();
+
 function trunk(root) {
+  if (trunks.has(root)) return trunks.get(root);
   const head = tryGit(root, "symbolic-ref", "--short", "refs/remotes/origin/HEAD");
-  if (head) return head.replace(/^origin\//, "");
-  return gitOk(root, "rev-parse", "--verify", "-q", "master") && !gitOk(root, "rev-parse", "--verify", "-q", "main") ? "master" : "main";
+  const name = head ? head.replace(/^origin\//, "") : gitOk(root, "rev-parse", "--verify", "-q", "master") && !gitOk(root, "rev-parse", "--verify", "-q", "main") ? "master" : "main";
+  trunks.set(root, name);
+  return name;
 }
 
 function stateDir(root) {
-  const common = tryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir");
-  return common ? join(real(common), "morpheus") : join(root, ".morpheus", "state");
+  const info = repoInfo(root);
+  return info ? join(info.common, "morpheus") : join(root, ".morpheus", "state");
 }
 
 function repoKey(root) {
@@ -863,7 +878,16 @@ function hookPreToolUse(root, input) {
   if (tool === "Bash") {
     const cmd = String(input.tool_input?.command ?? "");
     if (/(?:morpheus-ledger|ledger\.mjs["']?)\s+propose\b/.test(cmd) && !live) bind(root, input.session_id, PENDING);
-    const ctx = { delivery: b.spec?.grants.delivery ?? "commit", branch: currentBranch(root), trunk: trunk(root) };
+    let branch;
+    const ctx = {
+      delivery: b.spec?.grants.delivery ?? "commit",
+      get branch() {
+        return (branch ??= currentBranch(root));
+      },
+      get trunk() {
+        return trunk(root);
+      },
+    };
     const hit = classifyCommand(cmd, ctx);
     if (hit?.cls === "protected") return decision("deny", `Morpheus: ${hit.why}. The ledger is the interface.`);
     if (b.broken) return decision("deny", b.broken);
@@ -973,7 +997,7 @@ function cmdHook(root, { positional }) {
   if (idle(positional[0], raw, input)) return "";
   try {
     root = sessionRoot(findRoot(input.cwd ?? root), input.session_id);
-    if (tryGit(root, "rev-parse", "--git-dir") === null) return "";
+    if (!repoInfo(root)) return "";
     rememberDataDir(root);
     return fn(root, { hook_event_name: positional[0], ...input });
   } catch (e) {
