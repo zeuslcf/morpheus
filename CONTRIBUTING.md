@@ -11,7 +11,7 @@ node --test scripts/ledger.test.mjs
 claude plugin validate . --strict
 ```
 
-Node 20 or later and git. There are no dependencies, and a change should not add one.
+Node 20 or later and git. There are no dependencies, and a change should not add one. To try your checkout in a session, run `claude --plugin-dir .`.
 
 ## Layout
 
@@ -46,10 +46,10 @@ Node 20 or later and git. There are no dependencies, and a change should not add
 
 Maintainer only. Versions follow semantic versioning: a change that makes an existing contract or command behave differently is a major version.
 
-1. Set `version` in `.claude-plugin/plugin.json` and merge it.
+1. In one commit, set `version` in `.claude-plugin/plugin.json` and set `ref` in `.claude-plugin/marketplace.json` to `v<version>`. Merge it.
 2. Tag that commit `v<version>` and push the tag.
 
-The release workflow checks that the tag matches the plugin version, runs the tests, and publishes a release with notes generated from the merged changes.
+The marketplace entry is pinned to the tag, so people who install get the release and not whatever is on `main`. The release workflow checks that the tag matches both files, runs the tests, and publishes a release with notes generated from the merged changes.
 
 ## Reporting a problem
 

@@ -16,8 +16,10 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: Tag matches the plugin version
-        run: test "v$(node -p "require('./.claude-plugin/plugin.json').version")" = "$GITHUB_REF_NAME"
+      - name: Tag matches the plugin version and the marketplace pin
+        run: |
+          test "v$(node -p "require('./.claude-plugin/plugin.json').version")" = "$GITHUB_REF_NAME"
+          test "$(node -p "require('./.claude-plugin/marketplace.json').plugins[0].source.ref")" = "$GITHUB_REF_NAME"
       - run: node --test scripts/ledger.test.mjs
       - run: gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag
         env:

@@ -1,6 +1,11 @@
 {
-  "name": "morpheus-local",
-  "description": "Local marketplace for installing morpheus from its own checkout.",
+  "name": "morpheus",
+  "description": "Morpheus, a contract-bound software factory for Claude Code. Installs the latest tagged release.",
   "owner": { "name": "Zouhair Loucif" },
-  "plugins": [{ "name": "morpheus", "source": "./" }]
+  "plugins": [
+    {
+      "name": "morpheus",
+      "source": { "source": "github", "repo": "zeuslcf/morpheus", "ref": "v1.0.0" }
+    }
+  ]
 }

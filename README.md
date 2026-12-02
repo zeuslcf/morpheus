@@ -7,10 +7,11 @@ Use it when you want an agent to finish real work without drifting out of scope,
 ## Install
 
 ```bash
-git clone https://github.com/zeuslcf/morpheus.git
-claude plugin marketplace add ./morpheus
-claude plugin install morpheus@morpheus-local
+claude plugin marketplace add zeuslcf/morpheus
+claude plugin install morpheus@morpheus
 ```
+
+This installs the latest [release](https://github.com/zeuslcf/morpheus/releases). To update later: `claude plugin marketplace update morpheus`, then `claude plugin update morpheus@morpheus`.
 
 Needs `node` 20+ and `git`. `gh` only for PR delivery. No packages.
 
