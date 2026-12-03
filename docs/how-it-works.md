@@ -38,7 +38,7 @@ sequenceDiagram
     participant Ledger as Ledger (CLI)
     participant Hooks
 
-    Owner->>Agent: /morpheus add OAuth sign-in
+    Owner->>Agent: /morpheus#colon;go add OAuth sign-in
     Agent->>Ledger: propose (items, checks, scope, delivery)
     Ledger-->>Agent: contract and a 4-character code
     Note over Hooks: file edits are denied until approval

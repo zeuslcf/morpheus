@@ -1,6 +1,6 @@
 ---
-name: morpheus
-description: Contract-driven engineering mode. Runs only when the user types /morpheus. The task is agreed first, proven with evidence, and finished without supervision.
+name: go
+description: Contract-driven engineering mode, the main morpheus command. Runs only when the user types /morpheus:go. The task is agreed first, proven with evidence, and finished without supervision.
 argument-hint: "[task | plan <work> | fix <bug> | deliver]"
 disable-model-invocation: true
 allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**)

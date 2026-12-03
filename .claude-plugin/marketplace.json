@@ -5,7 +5,7 @@
   "plugins": [
     {
       "name": "morpheus",
-      "source": { "source": "github", "repo": "zeuslcf/morpheus", "ref": "v1.0.2" }
+      "source": { "source": "url", "url": "https://github.com/zeuslcf/morpheus.git", "ref": "v1.0.3" }
     }
   ]
 }
