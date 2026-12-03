@@ -127,5 +127,6 @@ A rule must match the command that caused the friction and must not match ordina
 | Proposals, evidence, session bindings | `.git/morpheus/`, shared by every worktree, never committed | the ledger |
 | Learnings | plugin data directory | hooks |
 | Repo rules and facts | `.morpheus/guards.json`, `.morpheus/facts.md`, committable | the hook, when the owner types `promote` |
+| Goal progress | `.morpheus/goals/<goal-id>.md`, committable: criteria, parts, done and remaining | the ledger, on every state change |
 | Design sketches | `.morpheus/designs/<name>.md`, committable | the agent, from `/morpheus:architect` |
 | Receipt | commit trailer or PR body, or `.morpheus/tasks/` when the repo opts in | the agent, from `morpheus-ledger receipt` |

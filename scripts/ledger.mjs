@@ -160,6 +160,55 @@ function loadTask(root, id) {
 function saveTask(root, task) {
   task.updated = now();
   writeAtomic(taskPath(root, task.id), JSON.stringify(task, null, 2) + "\n");
+  writeBoard(root, task.goal ?? task.id);
+}
+
+function boardPath(root, goalId) {
+  return join(root, ".morpheus", "goals", `${goalId}.md`);
+}
+
+function writeBoard(root, goalId) {
+  try {
+    const goal = loadTask(root, goalId);
+    if (goal.status === "proposed") return;
+    const spec = specOf(root, goal);
+    if (spec.lane !== "goal") return;
+    const parts = partsOf(root, goalId).sort((a, b) => a.created.localeCompare(b.created));
+    const partLine = (p) => {
+      const s = tryLock(root, p)?.spec;
+      const proven = s ? `, ${s.items.length - unproven(p, s).length}/${s.items.length} proven` : "";
+      const mark = p.status === "done" ? "x" : p.status === "blocked" ? "!" : " ";
+      return `- [${mark}] ${p.title} (${p.status}${p.blocked ? `: ${p.blocked}` : ""}${proven}) \`${p.id}\``;
+    };
+    const notes = [goal, ...parts].flatMap((t) => t.log.map((l) => ({ ...l, id: t.id }))).sort((a, b) => a.ts.localeCompare(b.ts));
+    const text = [
+      `# Goal: ${goal.title}`,
+      "",
+      `Status: ${goal.status}${goal.blocked ? ` (${goal.blocked})` : ""}. Delivery: ${spec.grants.delivery}. Branch: ${goal.branch ?? "-"}.`,
+      `Pick it up in a new session by typing \`attach ${goal.id}\`. This file is written by the ledger; edits to it are overwritten.`,
+      "",
+      "## Acceptance criteria",
+      "",
+      ...spec.items.map((i) => `- [${passes(goal, i) ? "x" : " "}] ${i.what} (${i.check === "manual" ? "manual proof" : `\`${i.check}\``})`),
+      "",
+      "## Parts",
+      "",
+      ...(parts.length ? parts.map(partLine) : ["None yet."]),
+      "",
+      "## Boundary",
+      "",
+      `- May change: ${spec.scope.in.join(", ") || "anywhere"}`,
+      `- Must not touch: ${spec.scope.out.join(", ") || "-"}`,
+      `- Existing tests it may edit: ${spec.tests_allowed.join(", ") || "none"}`,
+      `- Grants: ${spec.grants.allow.join(", ") || "none"}${spec.grants.merge ? ", merge" : ""}`,
+      ...(notes.length ? ["", "## Log", "", ...notes.map((l) => `- ${l.ts} \`${l.id}\`: ${l.note}`)] : []),
+      "",
+    ].join("\n");
+    const path = boardPath(root, goalId);
+    if (!existsSync(path) || readFileSync(path, "utf8") !== text) writeAtomic(path, text);
+  } catch {
+    return;
+  }
 }
 
 function listTasks(root) {
@@ -982,6 +1031,7 @@ function hookPreToolUse(root, input) {
   const fileRoot = findRoot(near);
   const rel = relative(stateDir(fileRoot) === stateDir(root) ? fileRoot : root, abs).split("\\").join("/");
   if (outside(rel)) return "";
+  if (rel.startsWith(".morpheus/goals/")) return decision("deny", "Morpheus: a goal's progress file is written only by the ledger. It updates when a criterion or a part changes state.");
   if (rel === ".morpheus/guards.json" || rel === ".morpheus/facts.md") return decision("deny", "Morpheus: this repo's rules and facts change only when the owner types `promote <code>`. Propose one with `morpheus-ledger rule` or `morpheus-ledger fact`.");
   if (b.broken) return decision("deny", b.broken);
   if (b.pending) return decision("deny", "Morpheus: a contract awaits the owner's approval. Show it to them and wait for `approve <code>`. They can type `release` to drop it.");

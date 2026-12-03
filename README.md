@@ -68,6 +68,8 @@ The full map of what follows each step is in [references/next.md](references/nex
 
 After that it splits the goal into contracts, starts each one itself, and keeps going until every criterion passes. A part it cannot finish is marked blocked with the reason, and it carries on with the rest. It still cannot leave the goal's paths, weaken a criterion, or run a blocked class of action you did not grant. Changing the goal itself always comes back to you.
 
+Progress is kept in `.morpheus/goals/<goal-id>.md`: the criteria, each part, and what is done, blocked, or remaining. To continue in a fresh session, type `attach <goal-id>`.
+
 ## What you type
 
 | Type | Effect |

@@ -484,7 +484,12 @@ test("the stop gate keeps a goal going from part to part until it is done or blo
   const done = main(["done", goal], dir);
   assert.match(done.text, new RegExp(`every criterion passes[^]*part ${one}: done[^]*part ${two}: blocked \\(needs an API key\\)`));
   assert.equal(hook(dir, "Stop", {}), "");
-});
+  const board = readFileSync(join(dir, ".morpheus", "goals", `${goal}.md`), "utf8");
+  assert.match(board, /Status: done\./);
+  assert.match(board, /- \[x\] src has done \(`test -f src\/done\.txt`\)/);
+  assert.match(board, new RegExp(`- \\[x\\] Part one \\(done, 1/1 proven\\) \`${one}\``));
+  assert.match(board, /- \[!\] Part two \(blocked: needs an API key, 0\/1 proven\)/);
+  assert.equal(edit(dir, `.morpheus/goals/${goal}.md`), "deny");});
 
 test("every ledger command named in the docs exists", () => {
   const root = new URL("..", import.meta.url).pathname;

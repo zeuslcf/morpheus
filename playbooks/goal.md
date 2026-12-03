@@ -27,6 +27,6 @@ Steps 1 to 4 happen with the owner. Steps 5 to 10 run unattended.
 
 Never loosen a criterion to finish. When a criterion is wrong, amend the goal, which blocks it until the owner decides.
 
-A fresh session picks the goal up when the owner types `attach <goal-id>`. `morpheus-ledger status` lists the goal, each part, and what is proven.
+A fresh session picks the goal up when the owner types `attach <goal-id>`. `morpheus-ledger status` lists the goal, each part, and what is proven. The ledger keeps the same picture in `.morpheus/goals/<goal-id>.md` for the owner to read. Do not edit that file.
 
 **Reply:** each criterion with its proof, each part as done or blocked with its reason, every amendment that applied without the owner, what was delivered, and the Next block.

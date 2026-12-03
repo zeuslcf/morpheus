@@ -64,6 +64,8 @@ Drop any result missing the SHAs or method its brief named and rerun that worker
 
 Return one report with a compact result table, one-line evidenced issues, gaps or dropouts, and the race rule when one was used. Do not paste raw worker output.
 
+Synthesis candidates that were written as files inside the project, such as under `.morpheus/arena/`, are deleted once the pick is made and the grafts are folded in. Only the synthesized artifact stays.
+
 ## Next
 
 When the owner reads this result directly, end with the Next block per `${CLAUDE_PLUGIN_ROOT}/references/next.md`. When another skill or playbook called this one, return the result without it.
