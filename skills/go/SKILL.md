@@ -1,7 +1,7 @@
 ---
 name: go
 description: Contract-driven engineering mode, the main morpheus command. Runs only when the user types /morpheus:go. The task is agreed first, proven with evidence, and finished without supervision.
-argument-hint: "[task | plan <work> | fix <bug> | deliver]"
+argument-hint: "[task | goal <end state> | plan <work> | fix <bug> | deliver]"
 disable-model-invocation: true
 allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**)
 ---
@@ -21,6 +21,7 @@ Otherwise match the request to one row and say which in one line. In the standar
 | Change | Feature, bug, perf, refactor, or visual migration. Anything that changes code. | `${CLAUDE_PLUGIN_ROOT}/playbooks/change.md` |
 | Diagnose | Read-only answer: how, why, is it safe. | The `how` skill, plus the `why` skill for motivation or history |
 | Plan | Work that spans several contracts. Writes them, does not build. | `${CLAUDE_PLUGIN_ROOT}/playbooks/plan.md` |
+| Goal | The owner wants it built hands-free: "build until", "autonomous", "don't ask me again", or acceptance criteria given up front. One approval for the whole goal. | `${CLAUDE_PLUGIN_ROOT}/playbooks/goal.md` |
 | Run | Drive a predicate or a queue of approved contracts to completion without stopping. | `${CLAUDE_PLUGIN_ROOT}/playbooks/run.md` |
 | Deliver | Take finished work out: direct commit, one PR, or a stack. | `${CLAUDE_PLUGIN_ROOT}/playbooks/deliver.md` |
 | Handoff | Pause cleanly, or pick up another agent's work. | `${CLAUDE_PLUGIN_ROOT}/playbooks/handoff.md` |
@@ -32,6 +33,8 @@ Otherwise match the request to one row and say which in one line. In the standar
 Every Change and Run task has a contract per `${CLAUDE_PLUGIN_ROOT}/references/contract.md`. You propose it with `morpheus-ledger propose`. The owner locks it by typing `approve <code>`. Hooks then hold you to it: files outside its scope, existing tests it does not name, and the hard-blocked actions it does not grant are denied, and the session cannot end while items are unproven.
 
 You cannot approve, loosen, resume, or abandon a contract. When it is wrong, run `morpheus-ledger amend` and tell the owner why.
+
+The one exception is a goal. Once the owner approves a goal's acceptance criteria, scope, and grants, each part you propose with `--goal` locks without them, and an amendment to a part applies without them while it stays inside the goal. You still cannot approve or loosen the goal itself.
 
 ## Lane
 

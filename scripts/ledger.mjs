@@ -17,6 +17,7 @@ const LANES = {
   quick: { rank: 0, min: 1, max: 3, files: 3, lines: 60 },
   standard: { rank: 1, min: 3, max: 8, files: 15 },
   deep: { rank: 2, min: 5, max: 12 },
+  goal: { rank: 3, min: 1, max: 20 },
 };
 const DELIVERIES = ["commit", "pr", "stack"];
 const GRANTS = ["git", "data", "outbound", "secrets"];
@@ -385,8 +386,57 @@ function validateSpec(spec) {
   if (!own.some((i) => i.check !== "manual")) throw new LedgerError("a contract needs at least one command check");
   if (new Set(spec.items.map((i) => i.id)).size !== spec.items.length) throw new LedgerError("item ids must be unique");
   if (lane.rank > 0 && !spec.no_red && !spec.items.some((i) => i.expect === "red")) throw new LedgerError(`a ${spec.lane} contract needs one check that fails today: mark it with --red <id>. For work with no such check, such as a pure refactor, pass --no-red "<reason>" and the owner sees it.`);
-  if (lane.rank > 0 && !spec.items.some((i) => i.id === REVIEW_ITEM.id)) spec.items.push({ ...REVIEW_ITEM });
+  if (lane.rank > 0 && spec.lane !== "goal" && !spec.items.some((i) => i.id === REVIEW_ITEM.id)) spec.items.push({ ...REVIEW_ITEM });
   return spec;
+}
+
+function goalOf(root, id) {
+  const task = loadTask(root, id);
+  const lock = lockOf(root, task);
+  if (lock.spec.lane !== "goal") throw new LedgerError(`${id} is not a goal`);
+  if (task.status !== "running") throw new LedgerError(`goal ${id} is ${task.status}`);
+  return { task, lock, spec: lock.spec };
+}
+
+function tryGoal(root, id) {
+  try {
+    return goalOf(root, id);
+  } catch {
+    return null;
+  }
+}
+
+function partsOf(root, goalId) {
+  return listTasks(root).filter((t) => t.goal === goalId);
+}
+
+function outsideGoal(root, spec, goal) {
+  if (spec.lane === "goal") return "a part cannot be a goal";
+  if (spec.grants.delivery !== goal.grants.delivery) return `delivery ${spec.grants.delivery}, the goal says ${goal.grants.delivery}`;
+  const grant = spec.grants.allow.find((g) => !goal.grants.allow.includes(g));
+  if (grant) return `the "${grant}" grant is not in the goal`;
+  if (spec.grants.merge && !goal.grants.merge) return "the goal does not grant merging";
+  if (goal.scope.in.length) {
+    if (!spec.scope.in.length) return `scope.in is empty, the goal limits it to ${goal.scope.in.join(", ")}`;
+    const wide = spec.scope.in.find((p) => !goal.scope.in.some((g) => under(p, g)));
+    if (wide) return `${wide} is outside the goal's scope.in`;
+  }
+  const missing = goal.scope.out.find((o) => !spec.scope.out.includes(o));
+  if (missing) return `scope.out must keep ${missing}`;
+  const test = spec.tests_allowed.find((t) => !goal.tests_allowed.includes(t) && gitOk(root, "cat-file", "-e", `${goal.base}:${t}`));
+  if (test) return `${test} is a test that existed before the goal and the goal does not allow editing it`;
+  return null;
+}
+
+function rebindFamily(root, goalId, to) {
+  const dir = join(stateDir(root), "sessions");
+  if (!existsSync(dir)) return;
+  const family = new Set([goalId, ...partsOf(root, goalId).map((t) => t.id)]);
+  for (const name of readdirSync(dir)) {
+    if (name.endsWith(".tmp")) continue;
+    const p = join(dir, name);
+    if (family.has(readFileSync(p, "utf8").trim())) writeAtomic(p, to);
+  }
 }
 
 function runCheck(root, task, item, tree) {
@@ -445,6 +495,7 @@ function cmdPropose(root, { flags, positional }) {
   if (!title) throw new LedgerError('usage: propose "<title>" --lane quick|standard|deep --delivery commit|pr|stack --item id="what"::check ... [--red id | --no-red "<reason>"] [--scope-in p] [--scope-out p] [--test path] [--grant class] [--merge]');
   const base = tryGit(root, "rev-parse", "HEAD");
   if (!base) throw new LedgerError("a contract is audited against a commit, and this repository has none. Make an initial commit first.");
+  const goal = typeof flags.goal === "string" ? goalOf(root, flags.goal) : null;
   const red = list(flags.red);
   const items = list(flags.item).map(parseItem);
   for (const id of red) {
@@ -456,13 +507,15 @@ function cmdPropose(root, { flags, positional }) {
     title,
     lane: flags.lane ?? "standard",
     items,
-    scope: { in: list(flags["scope-in"]).map(trimSlash), out: list(flags["scope-out"]).map(trimSlash) },
+    scope: { in: list(flags["scope-in"]).map(trimSlash), out: [...new Set([...list(flags["scope-out"]).map(trimSlash), ...(goal?.spec.scope.out ?? [])])] },
     tests_allowed: list(flags.test),
-    grants: { autonomy: "ask", delivery: flags.delivery, merge: Boolean(flags.merge), allow: list(flags.grant) },
+    grants: { autonomy: goal ? "away" : "ask", delivery: flags.delivery ?? goal?.spec.grants.delivery, merge: Boolean(flags.merge), allow: list(flags.grant) },
     ...(typeof flags["no-red"] === "string" ? { no_red: flags["no-red"] } : {}),
     base,
     dirty: dirtyFiles(root),
   });
+  const beyond = goal && outsideGoal(root, spec, goal.spec);
+  if (beyond) throw new LedgerError(`this part is outside goal ${goal.task.id}: ${beyond}. Narrow it. If the goal itself is too tight, amend the goal and the owner decides.`);
   const stem = `${now().slice(0, 10)}-${slug(title)}`;
   let id = stem;
   for (let n = 2; existsSync(taskPath(root, id)) && loadTask(root, id).status !== "proposed"; n++) id = `${stem}-${n}`;
@@ -471,7 +524,16 @@ function cmdPropose(root, { flags, positional }) {
     if (runCheck(root, task, item, null) === 0) throw new LedgerError(`item ${item.id} is marked red but already passes. It would not fail if the change were reverted.`);
   }
   task.evidence = {};
+  if (goal) {
+    task.goal = goal.task.id;
+    task.status = "running";
+    writeLock(root, task, spec, { ts: now(), session: goal.lock.approved.session, goal: goal.task.id });
+    saveTask(root, task);
+    rebindFamily(root, goal.task.id, id);
+    return `${id}\n${renderSpec(spec)}\n\nLocked as a part of goal ${goal.task.id}, which the owner approved. This session is bound to it. Build it, prove it, and finish with \`morpheus-ledger done ${id}\`.`;
+  }
   saveTask(root, task);
+  if (spec.lane === "goal") return `${id}\n${renderSpec(spec)}\n\nShow the owner this goal in full: every criterion, the scope, the delivery, and the grants. It locks when they type: approve ${task.code}\nAfter that each part you propose with \`--goal ${id}\` locks without them, and you build until every criterion passes. Do not edit code before that.\nEnd the reply with a Next block that gives that line for the owner to type, and \`release\` to drop it.`;
   return `${id}\n${renderSpec(spec)}\n\nShow the owner this contract in full. It locks when they type: approve ${task.code}\n(or \`approve ${task.code} away\` to grant autonomy). Do not edit code before that.\nEnd the reply with a Next block that gives those lines for the owner to type, and \`release\` to drop it.`;
 }
 
@@ -485,7 +547,7 @@ function cmdAmend(root, { flags, positional }) {
   const lock = lockOf(root, task);
   const old = lock.spec;
   const drop = list(flags.drop);
-  if (flags.lane && !LANES[flags.lane]) throw new LedgerError(`unknown lane ${flags.lane}`);
+  if (flags.lane && (!LANES[flags.lane] || (flags.lane === "goal") !== (old.lane === "goal"))) throw new LedgerError(`unknown lane ${flags.lane}`);
   const spec = validateSpec({
     ...old,
     lane: flags.lane ?? old.lane,
@@ -501,6 +563,14 @@ function cmdAmend(root, { flags, positional }) {
     task.log.push({ ts: now(), note: `amended (strengthening): ${flags.reason}` });
     saveTask(root, task);
     return `${task.id}: amended and locked\n${renderSpec(spec)}`;
+  }
+  const goal = task.goal ? tryGoal(root, task.goal) : null;
+  if (goal && !outsideGoal(root, spec, goal.spec)) {
+    writeLock(root, task, spec, lock.approved);
+    task.amendments = (task.amendments ?? 0) + 1;
+    task.log.push({ ts: now(), note: `amended (inside goal ${task.goal}): ${flags.reason}` });
+    saveTask(root, task);
+    return `${task.id}: amended and locked. It stays inside goal ${task.goal}, so it did not need the owner. Report it at the end.\n${renderSpec(spec)}`;
   }
   task.pending = { spec, code: hashSpec(spec).slice(0, 4), reason: flags.reason };
   if (old.grants.autonomy === "away") task.status = "blocked";
@@ -571,6 +641,7 @@ function cmdBlock(root, { positional }) {
   task.blocked = reason;
   task.log.push({ ts: now(), note: `blocked: ${reason}` });
   saveTask(root, task);
+  if (task.goal && tryGoal(root, task.goal)) return `${id}: blocked. Go on with the parts of goal ${task.goal} that do not depend on it, and report this part and its reason at the end. Only the owner resumes it: resume ${id}`;
   return `${id}: blocked. Tell the owner why and what you need from them. It runs again only when they type: resume ${id}\nEnd the reply with a Next block that gives that line, and \`release ${id}\` to abandon it.`;
 }
 
@@ -600,7 +671,8 @@ function cmdDone(root, { positional }) {
   if (task.status !== "running") throw new LedgerError(`${task.id} is ${task.status}`);
   const spec = lockOf(root, task).spec;
   const tree = fingerprint(root);
-  const problems = [];
+  const parts = spec.lane === "goal" ? partsOf(root, task.id) : [];
+  const problems = parts.filter((p) => p.status === "running").map((p) => `part ${p.id} is still running. Finish it or block it.`);
   for (const item of spec.items) {
     if (item.check !== "manual") {
       if (runCheck(root, task, item, tree) !== 0) problems.push(`${item.id} fails:\n${task.evidence[item.id].tail}`);
@@ -625,6 +697,8 @@ function cmdDone(root, { positional }) {
     mkdirSync(join(root, ".morpheus", "tasks"), { recursive: true });
     writeFileSync(join(root, ".morpheus", "tasks", `${task.id}.json`), JSON.stringify({ id: task.id, spec, evidence, log: task.log }, null, 2) + "\n");
   }
+  if (spec.lane === "goal") return `${task.id}: done, every criterion passes\n\n${receipt(root, task)}\n${parts.map((p) => `- part ${p.id}: ${p.status}${p.blocked ? ` (${p.blocked})` : ""}`).join("\n")}\n\nReport each part and every amendment. End the final reply with a Next block: what the owner types next.`;
+  if (task.goal && tryGoal(root, task.goal)) return `${task.id}: done\n\n${receipt(root, task)}\n\nDeliver as the goal says (${spec.grants.delivery}), then run \`morpheus-ledger run ${task.goal}\` and go on with the next part. Do not stop to ask.`;
   return `${task.id}: done\n\n${receipt(root, task)}\n\nDeliver as the contract says (${spec.grants.delivery}). End the final reply with a Next block: what the owner types next.`;
 }
 
@@ -784,7 +858,7 @@ function approve(root, codes, away, sessionId) {
       continue;
     }
     const spec = fresh ? task.spec : task.pending.spec;
-    if (away) spec.grants.autonomy = "away";
+    if (away || spec.lane === "goal") spec.grants.autonomy = "away";
     const approved = fresh ? { ts: now(), session: sessionId ?? "unknown" } : lockOf(root, task).approved;
     writeLock(root, task, spec, approved);
     if (amended) {
@@ -877,7 +951,7 @@ function hookPreToolUse(root, input) {
 
   if (tool === "Bash") {
     const cmd = String(input.tool_input?.command ?? "");
-    if (/(?:morpheus-ledger|ledger\.mjs["']?)\s+propose\b/.test(cmd) && !live) bind(root, input.session_id, PENDING);
+    if (/(?:morpheus-ledger|ledger\.mjs["']?)\s+propose\b/.test(cmd) && !/\s--goal\s/.test(cmd) && !live) bind(root, input.session_id, PENDING);
     let branch;
     const ctx = {
       delivery: b.spec?.grants.delivery ?? "commit",
@@ -914,6 +988,7 @@ function hookPreToolUse(root, input) {
   if (!live) return "";
   const secret = gated(root, input, b, classifyPath(rel));
   if (secret) return secret;
+  if (/^\.morpheus\/designs\/[^/]+\.md$/.test(rel)) return "";
   const violation = pathViolation(rel, b.spec, existsSync(abs));
   return violation ? decision("deny", `Morpheus: ${violation} for contract ${b.task.id}. Stay inside the contract, or run \`morpheus-ledger amend ${b.task.id} --reason "<why>" ...\` and ask the owner.`) : "";
 }
@@ -921,7 +996,15 @@ function hookPreToolUse(root, input) {
 function hookStop(root, input) {
   const b = boundTask(root, input.session_id);
   if (b.broken) return input.stop_hook_active ? "" : JSON.stringify({ decision: "block", reason: b.broken });
-  const { task, spec } = b;
+  let { task, spec } = b;
+  if (task?.goal && task.status !== "running") {
+    const goal = tryGoal(root, task.goal);
+    if (goal) {
+      task = partsOf(root, task.goal).find((t) => t.status === "running") ?? goal.task;
+      spec = specOf(root, task);
+      bind(root, input.session_id, task.id);
+    }
+  }
   if (task?.status === "done") {
     const next = listTasks(root).find((t) => t.status === "running" && tryLock(root, t)?.approved.session === input.session_id);
     if (!next) return "";
@@ -931,7 +1014,8 @@ function hookStop(root, input) {
   if (!task || task.status !== "running") return "";
   const open = unproven(task, spec);
   const violations = audit(root, spec);
-  const sig = `${spec.items.length - open.length}:${violations.length}`;
+  const parts = spec.lane === "goal" ? partsOf(root, task.id) : [];
+  const sig = `${spec.items.length - open.length}:${violations.length}:${parts.map((p) => p.status).join()}`;
   const gate = task.gate.sig === sig ? task.gate : { blocks: 0, sig, stalled: false };
   const cap = spec.grants.autonomy === "away" ? 3 : 1;
   if (gate.blocks >= cap) {
@@ -942,11 +1026,18 @@ function hookStop(root, input) {
   }
   task.gate = { ...gate, blocks: gate.blocks + 1 };
   saveTask(root, task);
-  const parts = [];
-  if (open.length) parts.push(`unproven items: ${open.map((i) => i.id).join(", ")}. Run \`morpheus-ledger run ${task.id}\` and pass manual items with an artifact.`);
-  if (violations.length) parts.push(`outside the contract: ${violations.join("; ")}. Revert those, or amend and ask the owner.`);
-  if (!parts.length) parts.push(`every item is proven. Finish with \`morpheus-ledger done ${task.id}\`.`);
-  return JSON.stringify({ decision: "block", reason: `Morpheus contract ${task.id}: ${parts.join(" ")} If you cannot go on without the owner, run \`morpheus-ledger block ${task.id} "<reason>"\` and tell them. Only they can resume it.` });
+  const say = [];
+  if (spec.lane === "goal") {
+    if (open.length) say.push(`criteria not met: ${open.map((i) => i.id).join(", ")}. Parts so far: ${parts.map((p) => `${p.id} ${p.status}${p.blocked ? ` (${p.blocked})` : ""}`).join("; ") || "none"}. Re-check with \`morpheus-ledger run ${task.id}\`, then propose the next part with \`morpheus-ledger propose "<title>" --goal ${task.id} ...\`. It locks without the owner, so do not stop to ask.`);
+    if (violations.length) say.push(`outside the goal: ${violations.join("; ")}. Revert those.`);
+    if (!say.length) say.push(`every criterion is proven. Finish with \`morpheus-ledger done ${task.id}\`.`);
+    return JSON.stringify({ decision: "block", reason: `Morpheus goal ${task.id}: ${say.join(" ")} When every remaining part is blocked, run \`morpheus-ledger block ${task.id} "<what is blocked and why>"\` and report to the owner.` });
+  }
+  if (open.length) say.push(`unproven items: ${open.map((i) => i.id).join(", ")}. Run \`morpheus-ledger run ${task.id}\` and pass manual items with an artifact.`);
+  if (violations.length) say.push(`outside the contract: ${violations.join("; ")}. Revert those, or amend${task.goal ? "" : " and ask the owner"}.`);
+  if (!say.length) say.push(`every item is proven. Finish with \`morpheus-ledger done ${task.id}\`.`);
+  const stuck = task.goal ? `If this part cannot pass, run \`morpheus-ledger block ${task.id} "<reason>"\` and go on with the next part of goal ${task.goal}.` : `If you cannot go on without the owner, run \`morpheus-ledger block ${task.id} "<reason>"\` and tell them. Only they can resume it.`;
+  return JSON.stringify({ decision: "block", reason: `Morpheus contract ${task.id}: ${say.join(" ")} ${stuck}` });
 }
 
 function hookFailure(root, input) {

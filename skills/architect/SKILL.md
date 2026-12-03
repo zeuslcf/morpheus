@@ -27,6 +27,8 @@ Require at least two structurally distinct candidates, per `experience-first`. W
 
 Default. Hand the design to implementation with no checkpoint. When the invoker asks, with "/architect with checkpoint" or "stop and show me first", present the design and pause for sign-off.
 
+Save the chosen sketch to `.morpheus/designs/<kebab-case-name>.md` in the project, the whole rationale as presented, and say the path in the reply. A redesign overwrites the same file. Skip the file only when the project is not a git repository or a contract is waiting for approval, and say so. A contract in force allows this path whatever its scope.
+
 The synthesis can ship as its own commit either way, per `sequence-verifiable-units`. For adversarial pressure first, run `interrogate` on the sketch. If the human pushes back on the shape, treat that as Phase A evidence and re-run Phase B.
 
 ## Phase D. Scrap when the architecture is wrong

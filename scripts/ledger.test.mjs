@@ -190,6 +190,8 @@ test("the file guard enforces scope, protected tests, state files, and secrets",
   assert.equal(edit(dir, "test/new.test.ts"), "allow");
   assert.equal(edit(dir, `.git/morpheus/tasks/${id}.json`), "deny");
   assert.equal(edit(dir, "src/.env"), "ask");
+  assert.equal(edit(dir, ".morpheus/designs/limiter.md"), "allow");
+  assert.equal(edit(dir, ".morpheus/designs/run.sh"), "deny");
   assert.equal(edit(dir, "lib/other.txt", "other"), "allow");
 });
 
@@ -417,6 +419,71 @@ test("a suggestion becomes a repo rule or fact only when the owner promotes it",
   assert.match(main(["learnings"], dir).text, /deny \/npm run build:legacy\//);
   assert.match(hook(dir, "UserPromptSubmit", { prompt: "drop-rule 1" }), /dropped rule 1/);
   assert.equal(bash(dir, legacy, "s9"), "allow");
+});
+
+const GOAL = ["--lane", "goal", "--delivery", "commit", "--item", "shipped=src has done::test -f src/done.txt", "--red", "shipped", "--scope-in", "src", "--scope-out", "billing"];
+const PART = ["--lane", "quick", "--item", "one=src has one::test -f src/one.txt"];
+
+function part(dir, goal, title, args = [...PART, "--scope-in", "src"]) {
+  return main(["propose", title, "--goal", goal, ...args], dir);
+}
+
+test("a part inside an approved goal locks without the owner and binds the session", () => {
+  const dir = repo();
+  const goal = approved(dir, GOAL);
+  assert.equal(edit(dir, "src/a.txt"), "allow");
+  const r = part(dir, goal, "Part one", [...PART, "--scope-in", "src/one"]);
+  assert.match(r.text, /Locked as a part of goal/);
+  const id = r.text.split("\n")[0];
+  assert.equal(main(["run", id], dir).code, 1);
+  assert.equal(edit(dir, "src/one/x.txt"), "allow");
+  assert.equal(edit(dir, "src/a.txt"), "deny");
+  assert.equal(edit(dir, "src/one/billing/x.txt"), "deny");
+  assert.equal(bash(dir, "git push --force origin feat/x"), "deny");
+});
+
+test("a part cannot reach past its goal", () => {
+  const dir = repo();
+  const goal = approved(dir, GOAL);
+  assert.match(part(dir, goal, "Wide", [...PART, "--scope-in", "lib"]).text, /outside the goal's scope\.in/);
+  assert.match(part(dir, goal, "Anywhere", PART).text, /scope\.in is empty/);
+  assert.match(part(dir, goal, "Granted", [...PART, "--scope-in", "src", "--grant", "git"]).text, /"git" grant is not in the goal/);
+  assert.match(part(dir, goal, "Pr", [...PART, "--scope-in", "src", "--delivery", "pr"]).text, /delivery pr, the goal says commit/);
+  assert.match(part(dir, goal, "Old test", [...PART, "--scope-in", "src", "--test", "test/old.test.ts"]).text, /existed before the goal/);
+  assert.match(part(dir, goal, "Nested", [...GOAL]).text, /cannot be a goal/);
+  const loose = propose(dir, [...GOAL, "--scope-out", "x"]);
+  assert.match(main(["propose", "Early", "--goal", loose.id, ...PART, "--scope-in", "src"], dir).text, /has no lock/);
+});
+
+test("a part's loosening amendment applies inside the goal and waits for the owner outside it", () => {
+  const dir = repo();
+  const goal = approved(dir, GOAL);
+  const id = part(dir, goal, "Part one", [...PART, "--scope-in", "src/one"]).text.split("\n")[0];
+  assert.match(main(["amend", id, "--reason", "needs the shared helper", "--scope-in", "src/shared"], dir).text, /did not need the owner/);
+  assert.equal(edit(dir, "src/shared/h.txt"), "allow");
+  const out = main(["amend", id, "--reason", "needs lib", "--scope-in", "lib"], dir);
+  assert.match(out.text, /needs the owner/);
+  assert.equal(edit(dir, "lib/x.txt"), "deny");
+  assert.match(main(["status", id], dir).text, /blocked/);
+});
+
+test("the stop gate keeps a goal going from part to part until it is done or blocked", () => {
+  const dir = repo();
+  const goal = approved(dir, GOAL);
+  const one = part(dir, goal, "Part one").text.split("\n")[0];
+  assert.match(main(["done", goal], dir).text, new RegExp(`part ${one} is still running`));
+  sh(dir, "echo 1 > src/one.txt");
+  assert.match(main(["done", one], dir).text, /go on with the next part/);
+  const gate = JSON.parse(hook(dir, "Stop", {}));
+  assert.equal(gate.decision, "block");
+  assert.match(gate.reason, new RegExp(`goal ${goal}: criteria not met: shipped.*${one} done.*--goal ${goal}`));
+  const two = part(dir, goal, "Part two", ["--lane", "quick", "--item", "two=src has two::test -f src/two.txt", "--scope-in", "src"]).text.split("\n")[0];
+  assert.match(main(["block", two, "needs an API key"], dir).text, /Go on with the parts of goal/);
+  assert.match(JSON.parse(hook(dir, "Stop", {})).reason, /needs an API key/);
+  sh(dir, "echo d > src/done.txt");
+  const done = main(["done", goal], dir);
+  assert.match(done.text, new RegExp(`every criterion passes[^]*part ${one}: done[^]*part ${two}: blocked \\(needs an API key\\)`));
+  assert.equal(hook(dir, "Stop", {}), "");
 });
 
 test("every ledger command named in the docs exists", () => {

@@ -36,6 +36,25 @@ morpheus-ledger propose "Add OAuth sign-in" \
 
 Propose rejects a check that proves nothing, such as `true`, `echo`, or anything ending in `|| true`.
 
+## Goals
+
+A goal is a contract in the `goal` lane. Its items are the acceptance criteria for a whole piece of work, 1 to 20 of them, and it carries no `review` item. The owner approves it once, and it is always autonomous.
+
+```
+morpheus-ledger propose "Checkout works end to end" --lane goal --delivery pr \
+  --item pay="A card payment creates an order"::"npm test -- checkout" --red pay \
+  --item types="Typecheck clean"::"npm run typecheck" \
+  --scope-in src/checkout --scope-in src/orders --scope-out billing
+
+morpheus-ledger propose "Order model" --goal <goal-id> --lane standard --item ... --scope-in src/orders
+```
+
+- A part proposed with `--goal` locks at once, without the owner, when it stays inside the goal: the same delivery, no grant the goal lacks, `scope-in` under the goal's, and no existing test the goal does not allow. It inherits the goal's `scope-out`. Otherwise propose rejects it.
+- A loosening amendment to a part applies at once while the result stays inside the goal. Past the goal it waits for the owner, and the part is blocked.
+- When a part is done or blocked, the stop gate moves the session to the next running part, or to the goal, and holds it there while criteria are unproven.
+- `done <goal>` re-runs every criterion and refuses while a part is still running. `block <goal>` ends the run when every remaining part is blocked.
+- Amending the goal itself always needs the owner.
+
 ## Writing items
 
 - One item per behavior, not per file or step.
@@ -76,4 +95,4 @@ morpheus-ledger fact "<line>" [--from <n>] [--replace <line number>]
 
 ## Where state lives
 
-Contracts, evidence, and session bindings live in the git directory, shared by every worktree and never committed. Locks live in the plugin's data directory. Nothing is written to the working tree unless the repo opted into committed receipts, or the owner promoted a rule or fact, which live in `.morpheus/guards.json` and `.morpheus/facts.md` and can be committed. Do not read or write these files. The ledger is the interface.
+Contracts, evidence, and session bindings live in the git directory, shared by every worktree and never committed. Locks live in the plugin's data directory. Nothing is written to the working tree unless the repo opted into committed receipts, or the owner promoted a rule or fact, which live in `.morpheus/guards.json` and `.morpheus/facts.md` and can be committed. Do not read or write these files. The one exception is `.morpheus/designs/*.md`, where the `architect` skill saves its sketches. You write those, and a contract allows the path whatever its scope. The ledger is the interface.

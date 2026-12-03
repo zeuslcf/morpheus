@@ -14,6 +14,7 @@ Show this table when `/morpheus:go` is typed with no task, or when the owner ask
 | New feature that fits one PR | `/morpheus:go <the feature>` | One contract. You approve it, it is built and proven. |
 | New feature with a new module or public interface | `/morpheus:architect <the feature>` | Types and module boundaries to agree first. Then `/morpheus:go <the feature>`. |
 | New feature too large for one PR | `/morpheus:go plan <the feature>` | Several contracts in dependency order. |
+| Anything you want built hands-free | `/morpheus:go goal <the end state you want>` | It asks questions, writes acceptance criteria, and you approve once. Then it builds until every criterion passes. |
 | Bug | `/morpheus:go fix <symptom, and how to reproduce it>` | Reproduced first, then fixed against a failing test. |
 | Slow path | `/morpheus:go speed up <what>, target <number>` | Baseline, fix, same measurement again. |
 | Refactor | `/morpheus:go refactor <what>` | Behavior pinned first, then changed. |
@@ -46,6 +47,9 @@ Next:
 |---|---|
 | A contract proposed | `approve <code>`, with `away` when the checks are all commands. `release` to drop it. When the owner wants it changed, they say what and you propose again. |
 | A set of contracts from Plan | `approve <code> <code> ... away` in dependency order, to run the queue unattended. `approve <first code>` to take them one at a time. |
+| A goal proposed | `approve <code>`, once, for the whole goal. `release` to drop it. When a criterion is wrong, they say which and you propose again. |
+| A goal done | The PR URLs or commits to review. `/morpheus:go goal <the next end state>` when the work exposed one. |
+| A goal blocked | For each blocked part, what it needs from the owner, then `resume <part>`. `resume <goal>` to let the build continue. `release <goal>` to stop there. |
 | A loosening amendment pending | `approve <new code>` to accept it. `release <task>` to stop. Say what continues if they reject it. |
 | A task blocked | What you need from the owner, then `resume <task>`. `release <task>` to abandon it. |
 | A task done, delivery `commit`, not pushed | `/morpheus:go deliver` when they want it pushed or turned into a PR. The next piece of work, as `/morpheus:go <it>`, when the task exposed one. |
@@ -59,7 +63,7 @@ Next:
 | Skill playbook, edit measured | `/morpheus:go deliver` when it lands. The failing case to look at when it does not. |
 | `how` answered | `/morpheus:go <the change>` when the question preceded one. `/morpheus:why <the decision>` when the surprise is a design choice. `/morpheus:how <the neighbour>` to go deeper. |
 | `why` answered | `/morpheus:go <the change>`, carrying the constraint set. `/morpheus:how <subsystem>` when the mechanism is still unclear. |
-| `architect` sketch agreed | `/morpheus:go <implement the sketch>`. `/morpheus:go plan <it>` when the sketch spans several contracts. |
+| `architect` sketch saved | `/morpheus:go <implement the sketch, naming its file under .morpheus/designs/>`. `/morpheus:go plan <it>` when the sketch spans several contracts. |
 | `arena` returned a candidate | `/morpheus:go <build it>`. `/morpheus:interrogate` when the pick was close. |
 | `arena` returned a coverage report | `/morpheus:go fix <the top finding>`, or `/morpheus:go plan <the findings>` when there are several. |
 | `interrogate` verdict with blockers | `/morpheus:go fix <the blockers>`. |

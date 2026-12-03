@@ -26,6 +26,7 @@ stateDiagram-v2
 | quick | up to 3 files, 60 lines | 1 to 3 items |
 | standard | up to 15 files | 3 to 8 items, a failing-first check, a review item |
 | deep | larger, or a new interface | 5 to 12 items, a failing-first check, a review item |
+| goal | a whole piece of work, built hands-free | 1 to 20 acceptance criteria, a failing-first check. Parts inside it lock without the owner |
 
 ## 2. Who does what
 
@@ -126,4 +127,5 @@ A rule must match the command that caused the friction and must not match ordina
 | Proposals, evidence, session bindings | `.git/morpheus/`, shared by every worktree, never committed | the ledger |
 | Learnings | plugin data directory | hooks |
 | Repo rules and facts | `.morpheus/guards.json`, `.morpheus/facts.md`, committable | the hook, when the owner types `promote` |
+| Design sketches | `.morpheus/designs/<name>.md`, committable | the agent, from `/morpheus:architect` |
 | Receipt | commit trailer or PR body, or `.morpheus/tasks/` when the repo opts in | the agent, from `morpheus-ledger receipt` |

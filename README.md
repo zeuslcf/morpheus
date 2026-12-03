@@ -47,6 +47,7 @@ Until you approve, the agent cannot edit a file. After that it cannot leave the 
 | A feature that fits one PR | `/morpheus:go <the feature>` |
 | A feature with a new module or public interface | `/morpheus:architect <the feature>`, then `/morpheus:go <the feature>` |
 | A feature too large for one PR | `/morpheus:go plan <the feature>` |
+| Something you want built hands-free | `/morpheus:go goal <the end state you want>` |
 | A bug | `/morpheus:go fix <symptom, and how to reproduce it>` |
 | Finished work to ship | `/morpheus:go deliver` |
 | A task from an earlier session | `attach <task>` |
@@ -60,6 +61,12 @@ Next:
 ```
 
 The full map of what follows each step is in [references/next.md](references/next.md).
+
+## Hands-free builds
+
+`/morpheus:go goal <the end state you want>` is for work you do not want to supervise. The agent asks you questions until the end state is testable, then shows one goal: the acceptance criteria, each with the command or proof that decides it, the paths it may touch, and how it delivers. You type `approve <code>` once.
+
+After that it splits the goal into contracts, starts each one itself, and keeps going until every criterion passes. A part it cannot finish is marked blocked with the reason, and it carries on with the rest. It still cannot leave the goal's paths, weaken a criterion, or run a blocked class of action you did not grant. Changing the goal itself always comes back to you.
 
 ## What you type
 
