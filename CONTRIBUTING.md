@@ -21,7 +21,7 @@ Node 20 or later and git. There are no dependencies, and a change should not add
 | `scripts/guard.mjs` | Classifies shell commands, paths, and MCP tools into hard-block classes |
 | `scripts/learn.mjs` | Records recurring friction |
 | `scripts/ledger.test.mjs` | The test suite |
-| `SKILL.md`, `playbooks/`, `references/` | What the agent reads |
+| `skills/morpheus/SKILL.md`, `playbooks/`, `references/` | What the agent reads |
 | `skills/`, `agents/` | Skills and agents usable on their own |
 | `docs/how-it-works.md` | Diagrams of the lifecycle, guardrails, and learning loop |
 | `evals/` | Cases that score a skill with and without the plugin: `claude plugin eval . --case <name>` |

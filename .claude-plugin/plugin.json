@@ -1,7 +1,7 @@
 {
   "name": "morpheus",
   "description": "A software factory bound by contracts: you approve what gets built, hooks hold the agent to it, every item is proven with evidence, and recurring friction is recorded for you to act on.",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "author": { "name": "Zouhair Loucif" },
   "homepage": "https://github.com/zeuslcf/morpheus",
   "repository": "https://github.com/zeuslcf/morpheus",
