@@ -16,4 +16,4 @@ Write, edit, or measure a skill. A skill edit lands only when a measurement show
 7. Read the transcripts yourself per `references/transcripts.md`. Grade from what the run did, never from its self-report.
 8. `claude plugin validate <plugin-root> --strict`, then cut prose that changes no decision.
 
-**Reply:** the failure, the mechanism or the edit, the measured difference, and whether it lands.
+**Reply:** the failure, the mechanism or the edit, the measured difference, whether it lands, and the Next block.

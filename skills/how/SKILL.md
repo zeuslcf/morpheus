@@ -42,4 +42,4 @@ One idea per paragraph, in plain words. No bullet dumps, no labels such as "the 
 
 Build the picture diagram by diagram. For three or more moving parts, draw a series where each diagram redraws the last and adds one part. A single point needs no figure.
 
-Offer to go deeper or move on. No quizzes. With no live human, put the offer at the end.
+Offer to go deeper or move on, as the Next block per `${CLAUDE_PLUGIN_ROOT}/references/next.md`. No quizzes. When another skill or playbook called this one, return the result without it.

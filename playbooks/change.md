@@ -22,4 +22,4 @@ One spine for a feature, a bug, a perf fix, a refactor, or a visual migration. T
 
 A bug or feature found mid-refactor splits out. Sustained improvement against a metric is Run.
 
-**Reply:** the receipt, the amendments, and the variant's row.
+**Reply:** the receipt, the amendments, the variant's row, and the Next block.

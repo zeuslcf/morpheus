@@ -12,4 +12,4 @@ A throwaway instrument that settles one design or empirical fork. The real build
 5. Verify on the matching surface. Screenshot each variant, or log the timing and output. The observation is the test.
 6. Present alternatives, tradeoffs, and a recommendation. Hand the chosen direction to Change.
 
-**Reply:** the variants explored, the evidence, tradeoffs, your recommendation, and the scratch path. Say plainly that the prototype is throwaway.
+**Reply:** the variants explored, the evidence, tradeoffs, your recommendation, and the scratch path. Say plainly that the prototype is throwaway. End with the Next block.

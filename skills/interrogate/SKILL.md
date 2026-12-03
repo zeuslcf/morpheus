@@ -39,3 +39,5 @@ Four reviewers adversarially review a code change. Each gets the same diff and r
 - Dismissed. One-line rationale each, so the user can override you.
 
 Each finding names the seats that raised it.
+
+When the owner reads the verdict directly, end with the Next block per `${CLAUDE_PLUGIN_ROOT}/references/next.md`. When another skill or playbook called this one, return the verdict without it.

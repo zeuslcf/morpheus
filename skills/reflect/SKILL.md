@@ -35,4 +35,4 @@ Show every row and the rejections, and wait. The owner picks the subset. Never a
 - Rung 4 follows `${CLAUDE_PLUGIN_ROOT}/playbooks/skill.md`.
 - A pattern the owner rejects: they type `dismiss <n>`.
 
-**Reply:** what was applied and where, one line each, the task id of each mechanism, and what was dropped.
+**Reply:** what was applied and where, one line each, the task id of each mechanism, and what was dropped. End with the Next block per `${CLAUDE_PLUGIN_ROOT}/references/next.md`.

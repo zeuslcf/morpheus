@@ -13,4 +13,4 @@ Pause cleanly, or pick up another agent's work. Steps 1 to 4 pause, only on an e
 8. Re-verify only the final claim, on the real artifact. A prior self-report is not proof. Do not redo passing items.
 9. Route the remaining work to its playbook. Handoff ends here.
 
-**Reply:** on pause, what is on disk versus still in your head, whether the tree is clean, and the first action on resume. On pickup, where the prior agent stopped, what you inherited versus redid, and the resume point.
+**Reply:** on pause, what is on disk versus still in your head, whether the tree is clean, and the first action on resume. On pickup, where the prior agent stopped, what you inherited versus redid, and the resume point. Both end with the Next block.

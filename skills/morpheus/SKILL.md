@@ -8,7 +8,9 @@ disable-model-invocation: true
 
 ## Route
 
-Match the request to one row. In the standard and deep lanes, open a task list from the playbook's steps, and keep a skipped step in it as `skip: <reason>`.
+With no task, or when the owner asks what to run, show the start table from `${CLAUDE_PLUGIN_ROOT}/references/next.md` and stop.
+
+Otherwise match the request to one row and say which in one line. In the standard and deep lanes, open a task list from the playbook's steps, and keep a skipped step in it as `skip: <reason>`.
 
 | Playbook | Use when | File |
 |---|---|---|
@@ -62,3 +64,5 @@ Framework and library facts come from current documentation, through a docs MCP 
 ## Reply
 
 Style per the `unslop` skill. Lead with what changed for the user of the code, then for its maintainer. Every claim carries its evidence or its label: measured, inferred, or guess. End a finished task with the receipt `morpheus-ledger done` printed and every amendment made along the way.
+
+Every reply that hands the turn back to the owner ends with a `Next:` block per `${CLAUDE_PLUGIN_ROOT}/references/next.md`: the exact text they type next, your recommendation first. This includes the reply that shows a contract, a blocked task, and a finished one.

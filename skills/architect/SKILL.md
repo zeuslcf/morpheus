@@ -34,3 +34,7 @@ The sketch is implementation's contract, and deviations are signal. A parameter 
 If friction the sketch cannot absorb keeps appearing, throw the sketch out rather than bolt on fixes, per `laziness-protocol` and `fix-root-causes`. The signal is a pattern, not one instance. The same workaround across unrelated code, several edge cases each needing a special branch, types that need `any` or casts to compile, a lock reflex where the sketch said state was not shared, callers needing the abstraction's internal rules, or two deviations of the same shape.
 
 When you scrap, re-run `how` over what has been built, redesign as if the new constraints were day-one assumptions, subtract before adding, then return to Phase B.
+
+## Next
+
+When the owner reads this result directly, end with the Next block per `${CLAUDE_PLUGIN_ROOT}/references/next.md`. When another skill or playbook called this one, return the result without it.

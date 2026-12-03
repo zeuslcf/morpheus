@@ -472,7 +472,7 @@ function cmdPropose(root, { flags, positional }) {
   }
   task.evidence = {};
   saveTask(root, task);
-  return `${id}\n${renderSpec(spec)}\n\nShow the owner this contract in full. It locks when they type: approve ${task.code}\n(or \`approve ${task.code} away\` to grant autonomy). Do not edit code before that.`;
+  return `${id}\n${renderSpec(spec)}\n\nShow the owner this contract in full. It locks when they type: approve ${task.code}\n(or \`approve ${task.code} away\` to grant autonomy). Do not edit code before that.\nEnd the reply with a Next block that gives those lines for the owner to type, and \`release\` to drop it.`;
 }
 
 function isStrengthening(flags) {
@@ -571,7 +571,7 @@ function cmdBlock(root, { positional }) {
   task.blocked = reason;
   task.log.push({ ts: now(), note: `blocked: ${reason}` });
   saveTask(root, task);
-  return `${id}: blocked. Tell the owner why. It runs again only when they type: resume ${id}`;
+  return `${id}: blocked. Tell the owner why and what you need from them. It runs again only when they type: resume ${id}\nEnd the reply with a Next block that gives that line, and \`release ${id}\` to abandon it.`;
 }
 
 function resume(root, id) {
@@ -625,7 +625,7 @@ function cmdDone(root, { positional }) {
     mkdirSync(join(root, ".morpheus", "tasks"), { recursive: true });
     writeFileSync(join(root, ".morpheus", "tasks", `${task.id}.json`), JSON.stringify({ id: task.id, spec, evidence, log: task.log }, null, 2) + "\n");
   }
-  return `${task.id}: done\n\n${receipt(root, task)}`;
+  return `${task.id}: done\n\n${receipt(root, task)}\n\nDeliver as the contract says (${spec.grants.delivery}). End the final reply with a Next block: what the owner types next.`;
 }
 
 function cmdReceipt(root, { positional }) {

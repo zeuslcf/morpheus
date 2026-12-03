@@ -24,4 +24,4 @@ Before any mode, once: `/simplify` over the diff, then write titles and bodies p
 3. Land bottom-up, one PR at a time. After each merge, fetch trunk, retarget the new bottom with `gh pr edit <n> --base <trunk>`, rebase it, and wait for its checks before the next.
 4. The first PR that is not green and approved is the ceiling. Stop there.
 
-**Reply:** the mode, the commit or PR links as `https://github.com/<owner>/<repo>/pull/<n>`, what was fixed versus dismissed in review, what merged, and what waits on the owner.
+**Reply:** the mode, the commit or PR links as `https://github.com/<owner>/<repo>/pull/<n>`, what was fixed versus dismissed in review, what merged, and what waits on the owner as the Next block.

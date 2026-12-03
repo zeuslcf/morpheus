@@ -24,3 +24,5 @@ Investigators run on the exploration tier and the synthesizer on the synthesis t
 5. **Present** the synthesizer's output with light edits at most. Do not rewrite the confidence language.
 
 When the question precedes a change to this code, add a constraint set after the sources: Preserve, behavior the record shows was deliberate. Change, behavior it shows was accidental or obsolete. Avoid, approaches it shows were tried and rejected. Risk, behavior with no recorded rationale that a change might break.
+
+When the owner reads the answer directly, end with the Next block per `${CLAUDE_PLUGIN_ROOT}/references/next.md`. When another skill or playbook called this one, return the answer without it.

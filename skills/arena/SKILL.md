@@ -61,3 +61,7 @@ The synthesized artifact gets the same scrutiny as any other output, per `prove-
 Drop any result missing the SHAs or method its brief named and rerun that worker once. After a second miss, record a gap. A gap is not a pass. Every partitioned slice needs a result. For a race, apply the rule from Phase A.
 
 Return one report with a compact result table, one-line evidenced issues, gaps or dropouts, and the race rule when one was used. Do not paste raw worker output.
+
+## Next
+
+When the owner reads this result directly, end with the Next block per `${CLAUDE_PLUGIN_ROOT}/references/next.md`. When another skill or playbook called this one, return the result without it.

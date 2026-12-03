@@ -37,10 +37,35 @@ stateDiagram-v2
 
 Until you approve, the agent cannot edit a file. After that it cannot leave the contract's scope, edit tests the contract does not name, stop with items unproven, or run destructive git, deploys, outbound messages, or dependency changes without a grant you gave.
 
+## Where to start
+
+| You have | Type |
+|---|---|
+| A new project, empty repo | `/morpheus plan <what you are building>` |
+| A new project, stack or shape undecided | `/morpheus prototype <the open question>`, then plan |
+| Code you do not know yet | `/morpheus:how <subsystem>` |
+| A feature that fits one PR | `/morpheus <the feature>` |
+| A feature with a new module or public interface | `/morpheus:architect <the feature>`, then `/morpheus <the feature>` |
+| A feature too large for one PR | `/morpheus plan <the feature>` |
+| A bug | `/morpheus fix <symptom, and how to reproduce it>` |
+| Finished work to ship | `/morpheus deliver` |
+| A task from an earlier session | `attach <task>` |
+
+Type `/morpheus` alone to see this table in the session. After that you do not need it: every reply ends with a `Next:` block that gives the exact text to type, with the recommended option first.
+
+```
+Next:
+- `approve 3fa9` locks this contract and starts the build. Add `away` to leave it unattended.
+- `release` drops it.
+```
+
+The full map of what follows each step is in [references/next.md](references/next.md).
+
 ## What you type
 
 | Type | Effect |
 |---|---|
+| `/morpheus` | Show where to start. |
 | `/morpheus <task>` | Start. The agent shows a contract and a code. |
 | `approve <code>` | Lock the contract. Add `away` to let it run unattended. |
 | `resume` | Restart a task the agent blocked. |

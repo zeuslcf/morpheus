@@ -20,4 +20,4 @@ Drive a stated predicate, or a queue of approved contracts, to completion withou
 10. Stop when the predicate is met or every remaining contract is blocked. Never relax the predicate.
 11. `morpheus-ledger done`, then deliver per `playbooks/deliver.md`.
 
-**Reply:** the predicate, each contract's final state, iterations kept versus reverted, every amendment and every blocked contract with its reason, and for hillclimb the baseline to final with percent delta.
+**Reply:** the predicate, each contract's final state, iterations kept versus reverted, every amendment and every blocked contract with its reason, and for hillclimb the baseline to final with percent delta. End with the Next block.

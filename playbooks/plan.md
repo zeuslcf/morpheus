@@ -20,4 +20,4 @@ Program checklist, only when a contract cannot hold it.
 - Alternatives rejected, each with why it lost.
 - Risks, each tied to the contract it lands in.
 
-**Reply:** the definition of done, the contracts in dependency order with their codes, what the prototypes proved and what stays unproven.
+**Reply:** the definition of done, the contracts in dependency order with their codes, what the prototypes proved and what stays unproven, and the Next block with the approve line written out.
