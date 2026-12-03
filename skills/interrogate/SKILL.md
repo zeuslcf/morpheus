@@ -1,5 +1,7 @@
 ---
 name: interrogate
+allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**)
+argument-hint: "[diff, branch, or PR]"
 description: "Use for /interrogate, \"try to break this diff\", \"what could this break\", or \"adversarial review\". Four reviewers with distinct lenses attack a change, then a lead verdict buckets the findings."
 ---
 

@@ -1,5 +1,7 @@
 ---
 name: architect
+allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**)
+argument-hint: "<feature to design>"
 description: "Use for /architect, \"architect this\", or \"design the types and modules first\". Produces a sketch of types, signatures, and module boundaries, with no implementation, for the owner to agree."
 ---
 
@@ -17,9 +19,9 @@ Run the `how` skill over every subsystem the new code touches and produce the tr
 
 ## Phase B. Sketch
 
-Run the `arena` skill in its synthesis shape with the design task and the grounding. Each candidate gets `references/runner-prompt.md` and produces a package shaped per `references/rationale-template.md`. Arena owns spawning, isolation, the cross-judge, and the pick.
+Run the `arena` skill in its synthesis shape with the design task and the grounding. Each candidate gets `${CLAUDE_SKILL_DIR}/references/runner-prompt.md` and produces a package shaped per `${CLAUDE_SKILL_DIR}/references/rationale-template.md`. Arena owns spawning, isolation, the cross-judge, and the pick.
 
-Require at least two structurally distinct candidates, per `experience-first`. Whole-shape alternatives, not point fixes inside one shape. Screen each against the red flags in `references/runner-prompt.md`, then compare on interface depth. Arena's pick and grafts fill the rationale's synthesis decision section.
+Require at least two structurally distinct candidates, per `experience-first`. Whole-shape alternatives, not point fixes inside one shape. Screen each against the red flags in `${CLAUDE_SKILL_DIR}/references/runner-prompt.md`, then compare on interface depth. Arena's pick and grafts fill the rationale's synthesis decision section.
 
 ## Phase C. Agree, on request
 

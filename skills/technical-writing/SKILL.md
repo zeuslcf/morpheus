@@ -1,5 +1,6 @@
 ---
 name: technical-writing
+allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**)
 description: Use for /technical-writing, "write the docs", "write the README", "write the RFC", or when reviewing docs, PR descriptions, or commit messages. Picks the Diátaxis mode, structures the document, addresses the reader, and removes double readings.
 ---
 
@@ -60,6 +61,6 @@ Don't mix modes. Split and link instead.
 
 ## PR descriptions and commit messages
 
-Every rule except mode selection applies. Titles and body sections follow `references/pr-conventions.md` at the plugin root.
+Every rule except mode selection applies. Titles and body sections follow `${CLAUDE_PLUGIN_ROOT}/references/pr-conventions.md`.
 
 Product UI strings are not documentation. Use your product's copy guidelines for those.

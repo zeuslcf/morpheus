@@ -1,5 +1,6 @@
 ---
 name: no-comments
+allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**)
 description: Use for /no-comments, "strip the comments", "no comments", or when a diff carries narration, banners, or suppression comments. Deletes them and offers an encoding for each claimed constraint.
 ---
 

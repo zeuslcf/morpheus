@@ -20,7 +20,7 @@ claude plugin install morpheus@morpheus
 
 This installs the latest [release](https://github.com/zeuslcf/morpheus/releases). To update later: `claude plugin marketplace update morpheus`, then `claude plugin update morpheus@morpheus`.
 
-Needs `node` 20+ and `git`. `gh` only for PR delivery. No packages.
+Needs `node` 20+ and `git`. `gh` only for PR delivery. No packages. Tested on macOS and Linux.
 
 ## How it works
 
@@ -72,6 +72,13 @@ The full map of what follows each step is in [references/next.md](references/nex
 | `attach <task>` | Pick a task up in a new session. |
 | `release` | Drop the contract. |
 | `promote <code>` / `dismiss <n>` | Accept or reject something it learned. |
+
+## What it runs on your machine
+
+- Hooks run `node scripts/ledger.mjs` at session start and end, on each prompt, before each file edit, shell command, or MCP call, after a failed tool call or a denied permission, and when the agent tries to stop.
+- `morpheus-ledger` is added to the PATH of the agent's shell. It runs the check commands a contract names, and `git` to audit the diff.
+- The plugin makes no network requests. `gh` is called by the agent only for PR delivery, under your own login.
+- State is written to the repo's `.git/morpheus/` and to the plugin's data directory. Files in the working tree are written only as described in [where state lives](docs/how-it-works.md#where-state-lives).
 
 ## More
 

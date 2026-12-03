@@ -1,5 +1,7 @@
 ---
 name: why
+allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**)
+argument-hint: "<decision or behavior>"
 description: "Use for \"why does X work this way\", \"why we picked Y\", design rationale, regressions, postmortems, or data-backed thresholds. Searches source control plus every evidence MCP present and returns a cited, confidence-tiered answer."
 ---
 
@@ -19,7 +21,7 @@ Investigators run on the exploration tier and the synthesizer on the synthesis t
    ```
 
    If the PR body already answers a trivial single-commit question completely, answer inline and say so.
-3. **Investigators.** Map each MCP server in this session to one category in `references/sources.md` by server name, instructions, and tool names. Spawn the source control investigator always, plus one per category with an MCP present, all in one message, `subagent_type: "general-purpose"` for MCP access. Each gets the investigator template filled with its row, the anchor, and the question. A category with no MCP is a gap in the final report.
+3. **Investigators.** Map each MCP server in this session to one category in `${CLAUDE_SKILL_DIR}/references/sources.md` by server name, instructions, and tool names. Spawn the source control investigator always, plus one per category with an MCP present, all in one message, `subagent_type: "general-purpose"` for MCP access. Each gets the investigator template filled with its row, the anchor, and the question. A category with no MCP is a gap in the final report.
 4. **Synthesizer.** Spawn one, `subagent_type: "general-purpose"`, with the synthesizer template filled with every investigator's findings, the categories with no MCP, the anchor, and the question.
 5. **Present** the synthesizer's output with light edits at most. Do not rewrite the confidence language.
 

@@ -1,7 +1,9 @@
 ---
 name: morpheus
 description: Contract-driven engineering mode. Runs only when the user types /morpheus. The task is agreed first, proven with evidence, and finished without supervision.
+argument-hint: "[task | plan <work> | fix <bug> | deliver]"
 disable-model-invocation: true
+allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**)
 ---
 
 # Morpheus
@@ -9,6 +11,8 @@ disable-model-invocation: true
 ## Route
 
 With no task, or when the owner asks what to run, show the start table from `${CLAUDE_PLUGIN_ROOT}/references/next.md` and stop.
+
+The plugin root is `${CLAUDE_PLUGIN_ROOT}`. A path such as `references/contract.md` or `playbooks/deliver.md` inside a playbook or reference file is relative to that root, not to the repo you are working in.
 
 Otherwise match the request to one row and say which in one line. In the standard and deep lanes, open a task list from the playbook's steps, and keep a skipped step in it as `skip: <reason>`.
 

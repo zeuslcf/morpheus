@@ -1,5 +1,7 @@
 ---
 name: arena
+allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**)
+argument-hint: "<task> [N agents]"
 description: "Use for /arena, \"arena this\", or \"run N agents on this in parallel\". Fans out N agents on one task and returns one synthesized candidate or one merged coverage report."
 ---
 

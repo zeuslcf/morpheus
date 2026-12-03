@@ -6,5 +6,6 @@
   "homepage": "https://github.com/zeuslcf/morpheus",
   "repository": "https://github.com/zeuslcf/morpheus",
   "license": "MIT",
+  "network": { "hosts": [] },
   "keywords": ["contracts", "guardrails", "hooks", "workflow", "review"]
 }

@@ -8,7 +8,7 @@ One spine for a feature, a bug, a perf fix, a refactor, or a visual migration. T
 4. Build. Deep delegates one coupled slice per delegate, and the brief names the items that slice turns green. Quick edits directly. Standard edits directly unless the slices can run in parallel.
 5. `morpheus-ledger run <task>` after each slice.
 6. Drive each manual item on the real surface, save the artifact outside the repo, then `morpheus-ledger pass`.
-7. Standard and deep. Pass the `review` item per the Review section of `${CLAUDE_PLUGIN_ROOT}/skills/morpheus/SKILL.md`.
+7. Standard and deep. Pass the `review` item per the Review section of the `morpheus` skill.
 8. `morpheus-ledger done <task>`.
 9. Deliver per `playbooks/deliver.md`.
 

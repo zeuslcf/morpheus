@@ -1,5 +1,7 @@
 ---
 name: how
+allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**)
+argument-hint: "<subsystem or flow>"
 description: "Use for /how, \"how does X work\", \"walk me through X\", or \"teach me X\". Explains a subsystem's structure and runtime flow as a mental model with file references."
 ---
 
@@ -18,15 +20,15 @@ If the scope is ambiguous, state your interpretation and proceed.
 
 ## Step 2a. Explore complex questions
 
-Split the question into 2 to 4 angles, each a distinct slice. Spawn all explorers in one message, `subagent_type: "Explore"`, each with `references/explorer-prompt.md` filled in for its angle. Then go to Step 3.
+Split the question into 2 to 4 angles, each a distinct slice. Spawn all explorers in one message, `subagent_type: "Explore"`, each with `${CLAUDE_SKILL_DIR}/references/explorer-prompt.md` filled in for its angle. Then go to Step 3.
 
 ## Step 2b. Explain simple questions directly
 
-Read the code yourself, following the exploration instructions in `references/explorer-prompt.md`, and answer in the output shape of `references/explainer-prompt.md`. Spawn nothing. Go to Step 4.
+Read the code yourself, following the exploration instructions in `${CLAUDE_SKILL_DIR}/references/explorer-prompt.md`, and answer in the output shape of `${CLAUDE_SKILL_DIR}/references/explainer-prompt.md`. Spawn nothing. Go to Step 4.
 
 ## Step 3. Synthesize complex questions
 
-Once every explorer has returned, spawn one `Explore` agent with `references/explainer-prompt.md`, explorer block included and every finding filled in.
+Once every explorer has returned, spawn one `Explore` agent with `${CLAUDE_SKILL_DIR}/references/explainer-prompt.md`, explorer block included and every finding filled in.
 
 ## Step 4. Present
 

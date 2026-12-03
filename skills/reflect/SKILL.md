@@ -1,5 +1,6 @@
 ---
 name: reflect
+allowed-tools: Read(/${CLAUDE_PLUGIN_ROOT}/**)
 description: Use when the user says "reflect", /reflect, or "what did we learn". One agent reads the recorded friction and the session transcript and proposes a fix for each recurring pattern. The owner decides.
 disable-model-invocation: true
 ---
