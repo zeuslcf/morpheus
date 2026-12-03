@@ -2,6 +2,7 @@
 max_turns: 10
 allowed_tools: [Read, Glob, Grep, Skill, Agent]
 runs: 2
+timeout_seconds: 600
 ---
 
 Architect this, no implementation yet.

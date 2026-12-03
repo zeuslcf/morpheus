@@ -27,4 +27,4 @@ Investigators run on the exploration tier and the synthesizer on the synthesis t
 
 When the question precedes a change to this code, add a constraint set after the sources: Preserve, behavior the record shows was deliberate. Change, behavior it shows was accidental or obsolete. Avoid, approaches it shows were tried and rejected. Risk, behavior with no recorded rationale that a change might break.
 
-When the owner reads the answer directly, end with the Next block per `${CLAUDE_PLUGIN_ROOT}/references/next.md`. When another skill or playbook called this one, return the answer without it.
+When the owner reads the answer directly, end with the Next block: a line `Next:`, then one to three bullets, recommendation first, each beginning with the exact text the owner types in backticks, such as `/morpheus:go <the change>`, and then what it does. No prose offer in its place. Which commands to offer is in `${CLAUDE_PLUGIN_ROOT}/references/next.md`. When another skill or playbook called this one, return the answer without it.

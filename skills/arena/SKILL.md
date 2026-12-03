@@ -68,4 +68,4 @@ Synthesis candidates that were written as files inside the project, such as unde
 
 ## Next
 
-When the owner reads this result directly, end with the Next block per `${CLAUDE_PLUGIN_ROOT}/references/next.md`. When another skill or playbook called this one, return the result without it.
+When the owner reads this result directly, end with the Next block: a line `Next:`, then one to three bullets, recommendation first, each beginning with the exact text the owner types in backticks, such as `/morpheus:go <build the pick>`, and then what it does. No prose offer in its place. Which commands to offer is in `${CLAUDE_PLUGIN_ROOT}/references/next.md`. When another skill or playbook called this one, return the result without it.

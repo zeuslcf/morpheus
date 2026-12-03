@@ -44,4 +44,4 @@ One idea per paragraph, in plain words. No bullet dumps, no labels such as "the 
 
 Build the picture diagram by diagram. For three or more moving parts, draw a series where each diagram redraws the last and adds one part. A single point needs no figure.
 
-Offer to go deeper or move on, as the Next block per `${CLAUDE_PLUGIN_ROOT}/references/next.md`. No quizzes. When another skill or playbook called this one, return the result without it.
+Offer to go deeper or move on, as the Next block: a line `Next:`, then one to three bullets, recommendation first, each beginning with the exact text the owner types in backticks, such as `/morpheus:how <the neighbour>`, and then what it does. No prose offer in its place. Which commands to offer is in `${CLAUDE_PLUGIN_ROOT}/references/next.md`. No quizzes. When another skill or playbook called this one, return the result without it.

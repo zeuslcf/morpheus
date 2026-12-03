@@ -42,4 +42,4 @@ Four reviewers adversarially review a code change. Each gets the same diff and r
 
 Each finding names the seats that raised it.
 
-When the owner reads the verdict directly, end with the Next block per `${CLAUDE_PLUGIN_ROOT}/references/next.md`. When another skill or playbook called this one, return the verdict without it.
+When the owner reads the verdict directly, end with the Next block: a line `Next:`, then one to three bullets, recommendation first, each beginning with the exact text the owner types in backticks, such as `/morpheus:go fix <the blockers>`, and then what it does. No prose offer in its place. Which commands to offer is in `${CLAUDE_PLUGIN_ROOT}/references/next.md`. When another skill or playbook called this one, return the verdict without it.
